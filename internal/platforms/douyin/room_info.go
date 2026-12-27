@@ -16,21 +16,24 @@ import (
 
 // 抖音房间信息与取流。
 //
-// 真实链路（实测得出，与旧实现不同）：
-//  1. 打开房间 H5 页面 https://live.douyin.com/{web_rid}
-//     → 收下 ttwid 等 cookie，并从页面内嵌 JSON 里读到**内部 roomId**
-//  2. 用内部 roomId 调 https://webcast.amemv.com/webcast/room/reflow/info/
-//     → 一次返回标题/主播/封面/开播状态 + 全部清晰度的 flv 地址
-//
-// 为什么不用旧实现的 webcast/room/web/enter：
-// 实测该接口对当前参数组合稳定返回 **HTTP 200 + 空 body**（带签名、不带签名、
-// 带 cookie、不带 cookie 全都一样），已经不可用；而 reflow 接口正常。
+// 链路与容错策略：
+//  1. 优先调 https://live.douyin.com/webcast/room/web/enter/（先同步确保 ttwid，
+//     并携带修复后的 a_bogus 签名）
+//     - 对普通在播房间直接拿到标题/主播/开播状态与完整 stream_url；
+//     - 对连麦 / 多人房等 web/enter 仅返回空 stream_url 骨架的场景，用其 id_str
+//       再调 reflow/info 软补救（reflow 失败或返回 10033 等业务异常时不阻断，
+//       继续采信 web/enter 结果）；
+//  2. web/enter 失败时回退打开房间 H5 页面 https://live.douyin.com/{web_rid}：
+//     - 若被验证码拦截，走常驻 WebView / 弹窗验证码路径；
+//     - 否则优先解析页面内嵌 state.roomStore.roomInfo（必要时同样用 reflow/info
+//       软补救流地址）；
+//     - 若页面无内嵌 room（如部分政务/机构下播房），沿用 resolveBlocked 确认。
 //
 // 关键点：reflow 需要的是内部 roomId（19 位数字），**不是** web_rid（短号），
 // 二者不能混用（混用会得到 "room_id invalid" / "app id and live id mismatch"）。
 
-// urlReflow 是房间详情 + 取流接口。
-const urlReflow = "https://webcast.amemv.com/webcast/room/reflow/info/"
+// urlReflow 是房间详情 + 取流接口（包内变量，便于离线单测替换）。
+var urlReflow = "https://webcast.amemv.com/webcast/room/reflow/info/"
 
 // reflow 需要的固定参数（缺失会报 app id/live id mismatch）。
 const (
@@ -66,6 +69,48 @@ var roomIDPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`\\"roomId\\":\\"(\d{10,})\\"`),
 	regexp.MustCompile(`"roomId":"(\d{10,})"`),
 	regexp.MustCompile(`\\"room_id\\":\\"(\d{10,})\\"`),
+}
+
+// embeddedStatePattern 匹配直播间 HTML 里转义后的 {"state":{ 起始位置。
+var embeddedStatePattern = regexp.MustCompile(`\{\\"state\\":\{`)
+
+// enterResponse 是 webcast/room/web/enter/ 接口的响应外壳。
+type enterResponse struct {
+	StatusCode int             `json:"status_code"`
+	Data       json.RawMessage `json:"data"`
+}
+
+// enterData 是 web/enter 的 data 字段。
+type enterData struct {
+	Data []*reflowRoom `json:"data"`
+	User *fallbackUser `json:"user"`
+}
+
+// fallbackUser 承载下播态或 owner 缺失时的主播身份（web/enter 的 data.user、HTML 的 anchor）。
+type fallbackUser struct {
+	Nickname    string  `json:"nickname"`
+	AvatarThumb urlList `json:"avatar_thumb"`
+}
+
+// reflowStatusError 表示 reflow/info 返回了非 0 status_code（如 10033）。
+//
+// 它不在 fetchReflow 内直接标成 common.Fatal，以便调用方先尝试 web/enter 或
+// 页面 HTML 等备用链路；只有在没有可用备用链路时，才由上层转为 common.Fatal。
+type reflowStatusError struct {
+	code int
+	raw  string
+}
+
+func (e *reflowStatusError) Error() string {
+	return fmt.Sprintf("服务异常: %s", e.raw)
+}
+
+func toFatalIfReflowStatus(err error) error {
+	var re *reflowStatusError
+	if errors.As(err, &re) {
+		return common.Fatal("%s", re.Error())
+	}
+	return err
 }
 
 // reflowResponse 是 reflow 接口的响应外壳。
@@ -356,12 +401,11 @@ func (c *Client) fetchReflow(internalRoomID string) (*reflowRoom, error) {
 		}
 	}
 
-	// status_code != 0 表示服务端异常，
-	// 这类异常重试无意义，将上游原文展示给用户，标记 common.Fatal
-	// 前端识别该前缀后不触发自动重连，并去掉前缀直接显示内容
+	// status_code != 0 表示上游拒绝（如特定异常 roomId 返回 10033），
+	// 返回可识别的错误供上层决定是否回退备用链路，无回退时再标记 common.Fatal。
 	if resp.StatusCode != 0 {
 		raw, _ := json.Marshal(resp)
-		return nil, common.Fatal("服务异常: %s", raw)
+		return nil, &reflowStatusError{code: resp.StatusCode, raw: string(raw)}
 	}
 
 	if data.Room == nil {
@@ -370,7 +414,235 @@ func (c *Client) fetchReflow(internalRoomID string) (*reflowRoom, error) {
 	return data.Room, nil
 }
 
-// roomBundle 是"房间页 + reflow"两步合并后的结果。
+// applyFallbackOwner 在未开播或 owner 缺失时，用 data.user / anchor 回填主播身份。
+func applyFallbackOwner(room *reflowRoom, fb *fallbackUser) {
+	if room == nil || fb == nil {
+		return
+	}
+	if room.Status != 2 || strings.TrimSpace(room.Owner.Nickname) == "" {
+		if strings.TrimSpace(fb.Nickname) != "" {
+			room.Owner.Nickname = fb.Nickname
+		}
+		if len(room.Owner.AvatarThumb.URLList) == 0 && len(fb.AvatarThumb.URLList) > 0 {
+			room.Owner.AvatarThumb = fb.AvatarThumb
+		}
+	}
+}
+
+// hasStreamURL 判断房间对象里是否已带可用取流地址。
+func hasStreamURL(room *reflowRoom) bool {
+	if room == nil || room.StreamURL == nil {
+		return false
+	}
+	for _, u := range room.StreamURL.FlvPullURL {
+		if strings.TrimSpace(u) != "" {
+			return true
+		}
+	}
+	for _, u := range room.StreamURL.HLSPullURL {
+		if strings.TrimSpace(u) != "" {
+			return true
+		}
+	}
+	return len(room.StreamURL.parseStreamData()) > 0
+}
+
+// fetchWebEnter 调 webcast/room/web/enter/ 获取房间信息（短号主链路）。
+func (c *Client) fetchWebEnter(webRID string) (*reflowRoom, error) {
+	c.ensureTTWID()
+
+	params := [][2]string{
+		{"app_name", "douyin_web"},
+		{"enter_from", "web_live"},
+		{"live_id", paramLiveID},
+		{"web_rid", webRID},
+		{"is_need_double_stream", "false"},
+		{"aid", paramAid},
+		{"compress", "gzip"},
+		{"device_platform", "web"},
+		{"browser_language", "zh-CN"},
+		{"browser_platform", "Win32"},
+		{"browser_name", "Edge"},
+		{"browser_version", "125.0.0.0"},
+		{"msToken", GenerateMsToken(184)},
+	}
+	headers := map[string]string{
+		"User-Agent":      desktopUA,
+		"Referer":         urlLiveHome,
+		"Accept":          "application/json, text/plain, */*",
+		"Accept-Language": "zh-CN,zh;q=0.9",
+	}
+
+	var resp enterResponse
+	if err := c.http.GetJSON(signedURL(urlRoomEnter, params), headers, &resp); err != nil {
+		return nil, err
+	}
+	if resp.StatusCode != 0 {
+		raw, _ := json.Marshal(resp)
+		return nil, fmt.Errorf("web/enter 返回异常: %s", raw)
+	}
+
+	var data enterData
+	if len(resp.Data) > 0 {
+		if err := json.Unmarshal(resp.Data, &data); err != nil {
+			return nil, fmt.Errorf("解析抖音进房数据失败: %w", err)
+		}
+	}
+	if len(data.Data) == 0 || data.Data[0] == nil {
+		return nil, fmt.Errorf("抖音进房接口未返回房间数据")
+	}
+
+	room := data.Data[0]
+	applyFallbackOwner(room, data.User)
+	return room, nil
+}
+
+// enrichWithReflow 在房间缺少 stream_url 时用 reflow/info 做软补救。
+//
+// 仅用于连麦 / 多人房等降级骨架场景；reflow 失败（含 10033）或同样无流时，
+// 记录日志并保留原 room，避免因单接口异常把整个房间判成失败。
+func (c *Client) enrichWithReflow(room *reflowRoom, failedReflowID string) (*reflowRoom, string) {
+	if room == nil {
+		return nil, ""
+	}
+	if hasStreamURL(room) || room.IDStr == "" || room.IDStr == failedReflowID {
+		return room, room.IDStr
+	}
+	reflowRoom, err := c.fetchReflow(room.IDStr)
+	if err != nil {
+		log.Printf("[Douyin] reflow/info 软补救失败（保留原结果）room_id=%s: %v", room.IDStr, err)
+		return room, room.IDStr
+	}
+	if hasStreamURL(reflowRoom) {
+		internalID := reflowRoom.IDStr
+		if internalID == "" {
+			internalID = room.IDStr
+		}
+		return reflowRoom, internalID
+	}
+	return room, room.IDStr
+}
+
+// scanJSONObjectEnd 从转义/非转义 JSON 对象的左花括号 '{' 开始做括号配平扫描。
+func scanJSONObjectEnd(s string, start int) (int, bool) {
+	if start < 0 || start >= len(s) || s[start] != '{' {
+		return 0, false
+	}
+	depth := 0
+	inString := false
+	escapedForm := false
+
+	for i := start; i < len(s); {
+		if inString {
+			if escapedForm {
+				if s[i] == '\\' {
+					// JS 转义字符串里：\\\\ 是字面反斜杠，\\\" 是字符串内引号，均须整体跳过。
+					if i+3 < len(s) && s[i+1] == '\\' && s[i+2] == '\\' && (s[i+3] == '\\' || s[i+3] == '"') {
+						i += 4
+						continue
+					}
+					if i+1 < len(s) && s[i+1] == '"' {
+						inString = false
+						i += 2
+						continue
+					}
+					if i+1 < len(s) {
+						i += 2
+						continue
+					}
+				}
+				i++
+				continue
+			}
+			if s[i] == '\\' {
+				i += 2
+				continue
+			}
+			if s[i] == '"' {
+				inString = false
+			}
+			i++
+			continue
+		}
+
+		if s[i] == '\\' {
+			if i+1 < len(s) && s[i+1] == '"' {
+				inString = true
+				escapedForm = true
+				i += 2
+				continue
+			}
+			i++
+			continue
+		}
+		switch s[i] {
+		case '"':
+			inString = true
+			escapedForm = false
+		case '{':
+			depth++
+		case '}':
+			depth--
+			if depth == 0 {
+				return i + 1, true
+			}
+		}
+		i++
+	}
+	return 0, false
+}
+
+// unescapeEmbeddedJSON 对 HTML 内嵌的转义 JSON 片段做单遍反转义（避免二次反转义破坏 \\"）。
+func unescapeEmbeddedJSON(raw string) string {
+	var b strings.Builder
+	b.Grow(len(raw))
+	for i := 0; i < len(raw); i++ {
+		if raw[i] == '\\' && i+1 < len(raw) {
+			switch raw[i+1] {
+			case '\\', '"', '/':
+				b.WriteByte(raw[i+1])
+				i++
+				continue
+			}
+		}
+		b.WriteByte(raw[i])
+	}
+	return b.String()
+}
+
+// parseRoomPageRoom 从直播间页面 HTML 内嵌的 state.roomStore.roomInfo 解析房间信息。
+//
+// 仅在房间对象存在且含 id_str 时返回，避免把无 room 的政务/机构下播骨架误当成完整房间。
+func parseRoomPageRoom(html string) *reflowRoom {
+	matches := embeddedStatePattern.FindAllStringIndex(html, -1)
+	for _, m := range matches {
+		start := m[1] - 1 // 指向 state 对应的 '{'
+		end, ok := scanJSONObjectEnd(html, start)
+		if !ok {
+			continue
+		}
+		var state struct {
+			RoomStore struct {
+				RoomInfo struct {
+					Room   *reflowRoom   `json:"room"`
+					Anchor *fallbackUser `json:"anchor"`
+				} `json:"roomInfo"`
+			} `json:"roomStore"`
+		}
+		if err := json.Unmarshal([]byte(unescapeEmbeddedJSON(html[start:end])), &state); err != nil {
+			continue
+		}
+		room := state.RoomStore.RoomInfo.Room
+		if room == nil || strings.TrimSpace(room.IDStr) == "" {
+			continue
+		}
+		applyFallbackOwner(room, state.RoomStore.RoomInfo.Anchor)
+		return room
+	}
+	return nil
+}
+
+// roomBundle 是解析后的完整房间结果。
 type roomBundle struct {
 	WebRID     string
 	InternalID string
@@ -381,13 +653,13 @@ type roomBundle struct {
 func (c *Client) roomFromInternalID(webRID, internalID string) (*roomBundle, error) {
 	room, err := c.fetchReflow(internalID)
 	if err != nil {
-		return nil, err
+		return nil, toFatalIfReflowStatus(err)
 	}
 	c.cacheRoomID(webRID, internalID)
 	return &roomBundle{WebRID: webRID, InternalID: internalID, Room: room}, nil
 }
 
-// resolveRoom 拉一个直播间的完整数据（页面 → 内部 id → reflow）。
+// resolveRoom 拉一个直播间的完整数据（缓存 → web/enter → 页面 HTML → 验证码）。
 //
 // allowPopup 决定被拦时是否允许弹验证码窗口：
 //   - true: 弹窗
@@ -410,30 +682,45 @@ func (c *Client) resolveRoom(roomID string, allowPopup bool, force bool) (*roomB
 	}
 
 	// 结论仍然新鲜时 (offlineTrustTTL 内) 直接返回"未开播"，
-	// 省掉一次直播间页请求（前端对未开播直播间每 30 秒轮询一次）
+	// 省掉一次直播间请求（前端对未开播直播间每 30 秒轮询一次）
 	if c.isCachedOffline(webRID) {
 		return nil, ErrRoomOffline
 	}
 
-	// 先试缓存拿内部 roomId —— 命中就完全不用访问直播间页。
+	// 记录本次已失败过的 internalID 及错误，避免重复打请求并在无备用数据时保留真实上游错误。
+	failedReflowID := ""
+	var failedReflowErr error
+
+	// 先试缓存拿内部 roomId —— 命中就优先走 reflow。
 	if internalID := c.lookupRoomID(webRID); internalID != "" {
 		room, err := c.fetchReflow(internalID)
 		if err == nil {
 			c.clearOffline(webRID)
 			return &roomBundle{WebRID: webRID, InternalID: internalID, Room: room}, nil
 		}
-		// 缓存里的 id 失效（极少见：直播间被封号 / 映射变更）→ 落回直播间页
-		// 路径时先清掉缓存，避免反复用同一个坏 id。
+		// 缓存里的 id 失效或命中 10033 → 清掉缓存并落回 web/enter / 页面 HTML。
 		log.Printf("[Douyin] 缓存 roomId 失效 web_rid=%s: %v", webRID, err)
 		c.forgetRoomID(webRID)
+		failedReflowID = internalID
+		failedReflowErr = err
+	}
+
+	// 主链路：web/enter（需要 ttwid 与修复后的 a_bogus）；无流时再软补救 reflow/info。
+	if room, err := c.fetchWebEnter(webRID); err == nil {
+		room, internalID := c.enrichWithReflow(room, failedReflowID)
+		if internalID != "" && internalID != failedReflowID {
+			c.cacheRoomID(webRID, internalID)
+		}
+		c.clearOffline(webRID)
+		return &roomBundle{WebRID: webRID, InternalID: internalID, Room: room}, nil
+	} else {
+		log.Printf("[Douyin] web/enter 失败 web_rid=%s（回退房间页）: %v", webRID, err)
 	}
 
 	html, err := c.fetchRoomPage(webRID)
 	if err != nil {
 		return nil, err
 	}
-
-	// log.Printf("[Douyin] 房间 %s 查找 roomId，页面内容：%s", webRID, html) // 开发时使用
 
 	if pageBlocked(html) {
 		// 放行有效期内：设备已被放行，直接重试页面请求
@@ -450,24 +737,34 @@ func (c *Client) resolveRoom(roomID string, allowPopup bool, force bool) (*roomB
 		}
 	}
 
-	internalID := extractInternalRoomID(html)
-	if internalID == "" {
-		// 内嵌 roomId 是否存在只跟政务/事业机构直播间是否在播有关：
-		// 下播的官V房间（无论纯数字直播间号还是包含字母的抖音号）
-		// SSR 里都没有 roomId；在播房间都有。
-		// 所以拿不到 roomId 时不能直接判未开播 (hydration 可能未完成),
-		// 转常驻 WebView/弹窗解析确认。
-		return c.resolveBlocked(webRID, allowPopup)
+	// HTML 兜底：优先直接解析页面内嵌 state.roomStore.roomInfo，避免强依赖 reflow/info。
+	if room := parseRoomPageRoom(html); room != nil {
+		room, internalID := c.enrichWithReflow(room, failedReflowID)
+		if internalID != "" && internalID != failedReflowID {
+			c.cacheRoomID(webRID, internalID)
+		}
+		c.clearOffline(webRID)
+		return &roomBundle{WebRID: webRID, InternalID: internalID, Room: room}, nil
 	}
 
-	room, err := c.fetchReflow(internalID)
-	if err != nil {
-		return nil, err
+	// 兼容旧版未转义 roomId / room_id 布局：仅在未匹配 state.roomStore.roomInfo 时回退 reflow。
+	// 若页面已明确给出 roomId，失败时直接返回真实上游错误，避免误判为验证码拦截。
+	if internalID := extractInternalRoomID(html); internalID != "" {
+		if internalID == failedReflowID {
+			return nil, toFatalIfReflowStatus(failedReflowErr)
+		}
+		room, rerr := c.fetchReflow(internalID)
+		if rerr != nil {
+			return nil, toFatalIfReflowStatus(rerr)
+		}
+		c.cacheRoomID(webRID, internalID)
+		c.clearOffline(webRID)
+		return &roomBundle{WebRID: webRID, InternalID: internalID, Room: room}, nil
 	}
 
-	c.cacheRoomID(webRID, internalID)
-	c.clearOffline(webRID)
-	return &roomBundle{WebRID: webRID, InternalID: internalID, Room: room}, nil
+	// 页面正常但无内嵌 room：可能是政务/机构下播房或 hydration 未完成，
+	// 保持既有逻辑交由常驻 WebView / 弹窗确认。
+	return c.resolveBlocked(webRID, allowPopup)
 }
 
 // resolveBlocked 处理直播间页被风控拦截的情况

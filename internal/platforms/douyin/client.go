@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/url"
 	"sort"
 	"strings"
@@ -20,13 +21,17 @@ const (
 		"Chrome/116.0.5845.97 Safari/537.36 Core/1.116.567.400 QQBrowser/19.7.6764.400"
 
 	referer        = "https://live.douyin.com/"
-	urlRoomEnter   = "https://live.douyin.com/webcast/room/web/enter/"
 	urlPartitionV2 = "https://live.douyin.com/webcast/web/partition/detail/room/v2/"
-	urlLiveHome    = "https://live.douyin.com/"
 
 	// aid 与 live_id 是 web 端的固定值，同时参与 a_bogus 的主表。
 	paramAid    = "6383"
 	paramLiveID = "1"
+)
+
+// 以下 URL 抽成包内变量（与 flvCodecSniffer 同风格），便于离线单测指向 httptest.Server。
+var (
+	urlRoomEnter = "https://live.douyin.com/webcast/room/web/enter/"
+	urlLiveHome  = "https://live.douyin.com/"
 )
 
 // Client 是抖音 HTTP 客户端。
@@ -38,9 +43,11 @@ const (
 type Client struct {
 	http *common.HttpClient
 
-	mu       sync.Mutex
-	warmedAt time.Time
-	warmErr  error
+	mu           sync.Mutex
+	warmupMu     sync.Mutex
+	warmedAt     time.Time
+	warmFailedAt time.Time
+	warmErr      error
 
 	// roomIDs 缓存 webRID → 内部 roomId。
 	//
@@ -220,16 +227,29 @@ func (c *Client) clearOffline(webRID string) {
 	c.mu.Unlock()
 }
 
+// warmFailBackoff 是首页预热失败后的短退避窗口，避免异常时每次进房都打首页。
+const warmFailBackoff = 30 * time.Second
+
 // warmup 访问一次直播首页以获取 cookie（ttwid 等）。
 //
-// 结果缓存 30 分钟，避免每次请求都多打一次页面。
+// 成功结果缓存 30 分钟；失败后退避 warmFailBackoff 再重试。
+// HTTP 请求在 warmupMu 下串行执行、不持有 c.mu，避免阻塞 roomIDs / offlineCache 访问。
 func (c *Client) warmup() error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	c.warmupMu.Lock()
+	defer c.warmupMu.Unlock()
 
+	c.mu.Lock()
 	if !c.warmedAt.IsZero() && time.Since(c.warmedAt) < 30*time.Minute {
-		return c.warmErr
+		err := c.warmErr
+		c.mu.Unlock()
+		return err
 	}
+	if !c.warmFailedAt.IsZero() && time.Since(c.warmFailedAt) < warmFailBackoff {
+		err := c.warmErr
+		c.mu.Unlock()
+		return err
+	}
+	c.mu.Unlock()
 
 	headers := map[string]string{
 		"User-Agent":      desktopUA,
@@ -238,9 +258,13 @@ func (c *Client) warmup() error {
 	}
 	resp, err := c.http.Get(urlLiveHome, headers)
 	if err != nil {
+		warmErr := fmt.Errorf("抖音首页 cookie 获取失败: %w", err)
+		c.mu.Lock()
 		c.warmedAt = time.Time{}
-		c.warmErr = fmt.Errorf("抖音首页 cookie 获取失败: %w", err)
-		return c.warmErr
+		c.warmFailedAt = time.Now()
+		c.warmErr = warmErr
+		c.mu.Unlock()
+		return warmErr
 	}
 	// 只需要响应头里的 Set-Cookie（jar 已经收下了），正文读完即丢。
 	// 必须把 body 读干净再关：只读一半就 close，Go 的 transport 会认为这条
@@ -249,9 +273,35 @@ func (c *Client) warmup() error {
 	_, _ = io.Copy(io.Discard, resp.Body)
 	_ = resp.Body.Close()
 
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 || !strings.Contains(c.cookieString(urlLiveHome), "ttwid=") {
+		warmErr := fmt.Errorf("抖音首页预热未获得 ttwid (HTTP %d)", resp.StatusCode)
+		c.mu.Lock()
+		c.warmedAt = time.Time{}
+		c.warmFailedAt = time.Now()
+		c.warmErr = warmErr
+		c.mu.Unlock()
+		return warmErr
+	}
+
+	c.mu.Lock()
 	c.warmedAt = time.Now()
+	c.warmFailedAt = time.Time{}
 	c.warmErr = nil
+	c.mu.Unlock()
 	return nil
+}
+
+// ensureTTWID 确保 cookie jar 中已有 ttwid。
+//
+// 不阻塞 NewClient 启动（避免拖慢分区列表首屏）；仅在需要 ttwid 的接口
+// （如 web/enter）调用前按需同步等待 warmup。
+func (c *Client) ensureTTWID() {
+	if strings.Contains(c.cookieString(urlLiveHome), "ttwid=") {
+		return
+	}
+	if err := c.warmup(); err != nil {
+		log.Printf("[Douyin] 预热 ttwid 失败（以无 cookie 继续）: %v", err)
+	}
 }
 
 // signedURL 用固定顺序拼 query、签名，再拼成最终请求地址。
