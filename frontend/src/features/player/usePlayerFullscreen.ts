@@ -206,7 +206,8 @@ export function usePlayerFullscreen(
             return;
           }
           if (Date.now() - lastFullscreenExitRef.current < 500) return;
-          navigate(-1);
+          if (location.key === "default") navigate(platformHomePath(platform));
+          else navigate(-1);
         });
         return;
       }
@@ -234,7 +235,7 @@ export function usePlayerFullscreen(
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [exitPlayerFullscreen, navigate]);
+  }, [exitPlayerFullscreen, location.key, navigate, platform]);
 
   return {
     nativeFullscreen,

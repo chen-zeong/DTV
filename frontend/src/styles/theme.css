@@ -51,54 +51,61 @@
   --weight-semibold: 600;
   --weight-bold: 700;
 
-  /* 动效 */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* 动效：macOS 风格 —— 起步利落、收尾丝滑，只动 transform / opacity */
+  --ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
-  --ease-spring: cubic-bezier(0.34, 1.42, 0.64, 1);
+  --ease-spring: cubic-bezier(0.32, 1.28, 0.54, 1);
   --dur-1: 110ms;
-  --dur-2: 190ms;
-  --dur-3: 280ms;
-  --dur-4: 420ms;
-  --dur-5: 620ms;
+  --dur-2: 180ms;
+  --dur-3: 260ms;
+  --dur-4: 380ms;
+  --dur-5: 560ms;
 
-  /* 四档圆角：控件 8 / 面板与卡片 12 / 大容器 16 / 胶囊 999 */
+  /* macOS 圆角尺度：控件 8 / 卡片与面板 12 / 大容器 16 / 胶囊 999 */
   --radius-xs: 8px;
   --radius-sm: 8px;
-  --radius-md: 12px;
+  --radius-md: 10px;
   --radius-lg: 12px;
   --radius-xl: 16px;
-  --radius-2xl: 16px;
+  --radius-2xl: 18px;
   --radius-full: 999px;
-  --card-radius: 12px;
+  --card-radius: 14px;
 
-  /* 4px 基线：8 / 12 / 16 / 24 */
+  /* 4px 基线 */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
-  --sidebar-width: 224px;
-  --sidebar-collapsed-width: 78px;
-  --navbar-height: 64px;
-  --control-h: 40px;
+  --sidebar-width: 228px;
+  --sidebar-collapsed-width: 74px;
+  --navbar-height: 58px;
+  --control-h: 36px;
 
-  /* ---------------------------- 材质：旧版玻璃令牌全部拍平，统一回落到实色表面 */
+  /* macOS 轻量材质与高光令牌（只在浮层/工具栏按需启用 blur，避免视频区域过重） */
+  --mac-blur: saturate(180%) blur(18px);
+  --mac-blur-light: saturate(160%) blur(14px);
+  --mac-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --mac-ring: 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+  --mac-segment-shadow: 0 1px 3px rgba(0, 0, 0, 0.24), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+
   --glass-bg: var(--bg-secondary);
   --glass-bg-strong: var(--bg-elevated);
   --glass-border: var(--border);
-  --glass-highlight: 0 0 0 0 transparent;
+  --glass-highlight: var(--mac-highlight);
   --glass-blur: none;
   --glass-blur-strong: none;
   --glass-sheen: none;
   --glass-sheen-soft: none;
 
-  /* 播放器控制台：视频之上永远是深色实底，所有主题共用 */
-  --player-glass-bg: rgba(10, 11, 13, 0.92);
-  --player-glass-bg-hover: #17191e;
-  --player-glass-border: rgba(244, 244, 239, 0.09);
-  --player-glass-inset: 0 0 0 0 transparent;
-  --player-text: rgba(244, 244, 239, 0.96);
-  --player-text-dim: rgba(244, 244, 239, 0.58);
+  /* 播放器控制台：视频之上永远是深色 macOS 半透明材质，所有主题共用 */
+  --player-glass-bg: rgba(14, 15, 19, 0.78);
+  --player-glass-bg-hover: rgba(24, 26, 32, 0.88);
+  --player-glass-border: rgba(255, 255, 255, 0.14);
+  --player-glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --player-range-track: rgba(255, 255, 255, 0.18);
+  --player-text: rgba(255, 255, 255, 0.94);
+  --player-text-dim: rgba(255, 255, 255, 0.62);
   --player-accent: var(--accent);
   --player-accent-hover: var(--accent-hover);
   --player-accent-active: var(--accent-active);
@@ -176,150 +183,159 @@
 [data-palette="signal"] {
   color-scheme: dark;
 
-  --bg-primary: #0a0b0d;
-  --bg-secondary: #14161b;
-  --bg-tertiary: #1c1f25;
-  --bg-elevated: #191c22;
-  --sidebar-bg: #0c0e11;
+  --bg-primary: #0b0c0e;
+  --bg-secondary: #15171c;
+  --bg-tertiary: #1e2128;
+  --bg-elevated: #1c1f26;
+  --sidebar-bg: #101216;
 
-  --fill-quaternary: #16181d;
-  --fill-tertiary: #1e2128;
-  --fill-secondary: #272b33;
-  --hover-bg: #1e2128;
+  --fill-quaternary: rgba(255, 255, 255, 0.05);
+  --fill-tertiary: rgba(255, 255, 255, 0.085);
+  --fill-secondary: rgba(255, 255, 255, 0.13);
+  --hover-bg: rgba(255, 255, 255, 0.075);
 
-  --text-primary: #f4f4ef;
-  --text-secondary: #a7aab2;
-  --text-tertiary: #8b909a;
-  --text-meta: #737884;
+  --text-primary: #f5f5f7;
+  --text-secondary: #a1a4ad;
+  --text-tertiary: #848894;
+  --text-meta: #686c78;
 
   --accent: #d8ff4f;
   --accent-hover: #e6ff7c;
   --accent-active: #c2ed2f;
   --accent-text: #0b0c08;
   --accent-ink: #d8ff4f;
-  --accent-soft: rgba(216, 255, 79, 0.12);
+  --accent-soft: rgba(216, 255, 79, 0.13);
   --accent-softer: rgba(216, 255, 79, 0.07);
-  --accent-glow: rgba(216, 255, 79, 0.2);
+  --accent-glow: rgba(216, 255, 79, 0.22);
 
-  --border: #24272e;
-  --border-strong: #343842;
-  --separator: #1f2229;
+  --border: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --separator: rgba(255, 255, 255, 0.07);
 
-  --shadow-low: 0 1px 0 rgba(255, 255, 255, 0.03);
-  --shadow-md: 0 14px 34px -24px rgba(0, 0, 0, 0.75);
-  --shadow-lg: 0 38px 72px -30px rgba(0, 0, 0, 0.85);
-  --shadow-popover: 0 22px 56px -22px rgba(0, 0, 0, 0.8);
+  --mac-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --mac-ring: 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+  --mac-segment-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  --shadow-low: 0 1px 2px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --shadow-md: 0 12px 30px -16px rgba(0, 0, 0, 0.72), 0 2px 6px rgba(0, 0, 0, 0.28);
+  --shadow-lg: 0 28px 64px -20px rgba(0, 0, 0, 0.82), 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+  --shadow-popover: 0 18px 46px -14px rgba(0, 0, 0, 0.76), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
 
-  --skeleton-bg: #1e2128;
-  --skeleton-shine: #272b33;
+  --skeleton-bg: #1c1f26;
+  --skeleton-shine: #262a33;
 
-  --success: #7bdc8a;
-  --warning: #f5b544;
+  --success: #34d399;
+  --warning: #fbbf24;
   --danger: #ff5c6c;
-  --success-foreground: #0b0c08;
+  --success-foreground: #05160e;
   --warning-foreground: #14150f;
   --danger-foreground: #ffffff;
   --status-live: #ff4757;
   --status-offline: #5c6169;
-  --status-online: #22c55e;
+  --status-online: #30d158;
 
-  --aura-dot: rgba(244, 244, 239, 0.035);
+  --aura-dot: rgba(255, 255, 255, 0.03);
 }
 
 /* ------------------------------------------------------------ 2. 黑白灰·夜 */
 [data-palette="mono"] {
   color-scheme: dark;
 
-  --bg-primary: #0a0a0a;
-  --bg-secondary: #14161b;
-  --bg-tertiary: #1e1e1e;
-  --bg-elevated: #181818;
-  --sidebar-bg: #0d0d0d;
+  --bg-primary: #0b0b0b;
+  --bg-secondary: #161616;
+  --bg-tertiary: #202020;
+  --bg-elevated: #1c1c1c;
+  --sidebar-bg: #111111;
 
-  --fill-quaternary: #161616;
-  --fill-tertiary: #202020;
-  --fill-secondary: #2a2a2a;
-  --hover-bg: #202020;
+  --fill-quaternary: rgba(255, 255, 255, 0.055);
+  --fill-tertiary: rgba(255, 255, 255, 0.09);
+  --fill-secondary: rgba(255, 255, 255, 0.14);
+  --hover-bg: rgba(255, 255, 255, 0.08);
 
   --text-primary: #f5f5f5;
   --text-secondary: #a3a3a3;
-  --text-tertiary: #8a8a8a;
-  --text-meta: #737373;
+  --text-tertiary: #878787;
+  --text-meta: #6b6b6b;
 
-  --accent: #e5e5e5;
+  --accent: #f0f0f0;
   --accent-hover: #ffffff;
-  --accent-active: #d4d4d4;
+  --accent-active: #d9d9d9;
   --accent-text: #0a0a0a;
-  --accent-ink: #e5e5e5;
-  --accent-soft: rgba(229, 229, 229, 0.12);
-  --accent-softer: rgba(229, 229, 229, 0.07);
-  --accent-glow: rgba(229, 229, 229, 0.18);
+  --accent-ink: #f0f0f0;
+  --accent-soft: rgba(240, 240, 240, 0.12);
+  --accent-softer: rgba(240, 240, 240, 0.07);
+  --accent-glow: rgba(240, 240, 240, 0.18);
 
-  --border: #262626;
-  --border-strong: #3a3a3a;
-  --separator: #202020;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --separator: rgba(255, 255, 255, 0.075);
 
-  --shadow-low: 0 1px 0 rgba(255, 255, 255, 0.04);
-  --shadow-md: 0 14px 34px -24px rgba(0, 0, 0, 0.8);
-  --shadow-lg: 0 38px 72px -30px rgba(0, 0, 0, 0.9);
-  --shadow-popover: 0 22px 56px -22px rgba(0, 0, 0, 0.85);
+  --mac-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.075);
+  --mac-ring: 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+  --mac-segment-shadow: 0 1px 3px rgba(0, 0, 0, 0.38), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  --shadow-low: 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-md: 0 12px 30px -16px rgba(0, 0, 0, 0.78), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 28px 64px -20px rgba(0, 0, 0, 0.88), 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+  --shadow-popover: 0 18px 46px -14px rgba(0, 0, 0, 0.8), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
 
   --skeleton-bg: #1e1e1e;
   --skeleton-shine: #2a2a2a;
 
-  --success: #7bdc8a;
-  --warning: #f5b544;
+  --success: #34d399;
+  --warning: #fbbf24;
   --danger: #ff5c6c;
-  --success-foreground: #0b0c08;
+  --success-foreground: #05160e;
   --warning-foreground: #14150f;
   --danger-foreground: #ffffff;
   --status-live: #ff4757;
   --status-offline: #5c6169;
-  --status-online: #22c55e;
+  --status-online: #30d158;
 
-  --aura-dot: rgba(255, 255, 255, 0.04);
+  --aura-dot: rgba(255, 255, 255, 0.035);
 }
 
 /* ------------------------------------------------------------ 4. 琥珀·夜 */
 [data-palette="ember"] {
   color-scheme: dark;
 
-  --bg-primary: #100c08;
-  --bg-secondary: #14161b;
-  --bg-tertiary: #2a2118;
-  --bg-elevated: #191c22;
-  --sidebar-bg: #0d0a06;
+  --bg-primary: #100c09;
+  --bg-secondary: #1b1510;
+  --bg-tertiary: #261d16;
+  --bg-elevated: #221a14;
+  --sidebar-bg: #140f0b;
 
-  --fill-quaternary: #171109;
-  --fill-tertiary: #221a12;
-  --fill-secondary: #30241a;
-  --hover-bg: #221a12;
+  --fill-quaternary: rgba(255, 232, 204, 0.055);
+  --fill-tertiary: rgba(255, 232, 204, 0.09);
+  --fill-secondary: rgba(255, 232, 204, 0.14);
+  --hover-bg: rgba(255, 232, 204, 0.08);
 
   --text-primary: #fff4e6;
-  --text-secondary: #d6bda2;
-  --text-tertiary: #b89c80;
-  --text-meta: #967d64;
+  --text-secondary: #cfbaa2;
+  --text-tertiary: #ab947a;
+  --text-meta: #8a735c;
 
   --accent: #ffab5c;
   --accent-hover: #ffc287;
   --accent-active: #f0923b;
   --accent-text: #1d0f02;
   --accent-ink: #ffab5c;
-  --accent-soft: rgba(255, 171, 92, 0.13);
-  --accent-softer: rgba(255, 171, 92, 0.07);
-  --accent-glow: rgba(255, 171, 92, 0.22);
+  --accent-soft: rgba(255, 171, 92, 0.14);
+  --accent-softer: rgba(255, 171, 92, 0.075);
+  --accent-glow: rgba(255, 171, 92, 0.24);
 
-  --border: #33271b;
-  --border-strong: #4a3927;
-  --separator: #271f16;
+  --border: rgba(255, 224, 186, 0.09);
+  --border-strong: rgba(255, 224, 186, 0.16);
+  --separator: rgba(255, 224, 186, 0.075);
 
-  --shadow-low: 0 1px 0 rgba(255, 255, 255, 0.03);
-  --shadow-md: 0 14px 34px -24px rgba(16, 6, 0, 0.78);
-  --shadow-lg: 0 38px 72px -30px rgba(16, 6, 0, 0.88);
-  --shadow-popover: 0 22px 56px -22px rgba(16, 6, 0, 0.82);
+  --mac-highlight: inset 0 1px 0 rgba(255, 238, 214, 0.07);
+  --mac-ring: 0 0 0 0.5px rgba(255, 224, 186, 0.1);
+  --mac-segment-shadow: 0 1px 3px rgba(0, 0, 0, 0.36), 0 0 0 0.5px rgba(255, 224, 186, 0.08);
+  --shadow-low: 0 1px 2px rgba(10, 4, 0, 0.3), inset 0 1px 0 rgba(255, 232, 204, 0.045);
+  --shadow-md: 0 12px 30px -16px rgba(12, 5, 0, 0.78), 0 2px 6px rgba(12, 5, 0, 0.3);
+  --shadow-lg: 0 28px 64px -20px rgba(12, 5, 0, 0.88), 0 0 0 0.5px rgba(255, 224, 186, 0.1);
+  --shadow-popover: 0 18px 46px -14px rgba(12, 5, 0, 0.82), 0 0 0 0.5px rgba(255, 224, 186, 0.12);
 
-  --skeleton-bg: #2a2118;
-  --skeleton-shine: #30241a;
+  --skeleton-bg: #261d16;
+  --skeleton-shine: #32261d;
 
   --success: #6ee7b7;
   --warning: #fbbf24;
@@ -331,7 +347,7 @@
   --status-offline: #6b5b4a;
   --status-online: #34d399;
 
-  --aura-dot: rgba(255, 244, 230, 0.04);
+  --aura-dot: rgba(255, 244, 230, 0.035);
 }
 
 /* ------------------------------------------------------------ 3. 书页·日 */
@@ -368,10 +384,14 @@
   --border-strong: #c9b89a;
   --separator: #e9ddc9;
 
-  --shadow-low: 0 1px 0 rgba(74, 52, 24, 0.03);
-  --shadow-md: 0 14px 34px -26px rgba(74, 52, 24, 0.22);
-  --shadow-lg: 0 38px 72px -32px rgba(74, 52, 24, 0.24);
-  --shadow-popover: 0 22px 56px -24px rgba(74, 52, 24, 0.22);
+  --mac-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --mac-ring: 0 0 0 0.5px rgba(74, 52, 24, 0.12);
+  --mac-segment-shadow: 0 1px 3px rgba(74, 52, 24, 0.14), 0 0 0 0.5px rgba(74, 52, 24, 0.08);
+  --player-range-track: rgba(24, 24, 27, 0.14);
+  --shadow-low: 0 1px 2px rgba(74, 52, 24, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --shadow-md: 0 12px 28px -18px rgba(74, 52, 24, 0.24), 0 2px 6px rgba(74, 52, 24, 0.06);
+  --shadow-lg: 0 28px 60px -22px rgba(74, 52, 24, 0.28), 0 0 0 0.5px rgba(74, 52, 24, 0.1);
+  --shadow-popover: 0 18px 44px -16px rgba(74, 52, 24, 0.24), 0 0 0 0.5px rgba(74, 52, 24, 0.1);
 
   --skeleton-bg: #e9dcc4;
   --skeleton-shine: #f9f2e4;
@@ -428,10 +448,14 @@
   --border-strong: #c9ced6;
   --separator: #e7e9ed;
 
-  --shadow-low: 0 1px 0 rgba(24, 24, 27, 0.02);
-  --shadow-md: 0 14px 34px -26px rgba(24, 24, 27, 0.26);
-  --shadow-lg: 0 38px 72px -32px rgba(24, 24, 27, 0.28);
-  --shadow-popover: 0 22px 56px -24px rgba(24, 24, 27, 0.26);
+  --mac-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --mac-ring: 0 0 0 0.5px rgba(15, 23, 42, 0.1);
+  --mac-segment-shadow: 0 1px 3px rgba(15, 23, 42, 0.1), 0 0 0 0.5px rgba(15, 23, 42, 0.06);
+  --player-range-track: rgba(24, 24, 27, 0.14);
+  --shadow-low: 0 1px 2px rgba(24, 24, 27, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --shadow-md: 0 12px 28px -18px rgba(24, 24, 27, 0.22), 0 2px 6px rgba(24, 24, 27, 0.05);
+  --shadow-lg: 0 28px 60px -22px rgba(24, 24, 27, 0.26), 0 0 0 0.5px rgba(24, 24, 27, 0.08);
+  --shadow-popover: 0 18px 44px -16px rgba(24, 24, 27, 0.22), 0 0 0 0.5px rgba(24, 24, 27, 0.08);
 
   --skeleton-bg: #ededee;
   --skeleton-shine: #f7f7f8;
@@ -488,10 +512,14 @@
   --border-strong: #c9c9cf;
   --separator: #e8e8ea;
 
-  --shadow-low: 0 1px 0 rgba(24, 24, 27, 0.02);
-  --shadow-md: 0 14px 34px -26px rgba(24, 24, 27, 0.24);
-  --shadow-lg: 0 38px 72px -32px rgba(24, 24, 27, 0.26);
-  --shadow-popover: 0 22px 56px -24px rgba(24, 24, 27, 0.24);
+  --mac-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --mac-ring: 0 0 0 0.5px rgba(15, 23, 42, 0.1);
+  --mac-segment-shadow: 0 1px 3px rgba(15, 23, 42, 0.1), 0 0 0 0.5px rgba(15, 23, 42, 0.06);
+  --player-range-track: rgba(24, 24, 27, 0.14);
+  --shadow-low: 0 1px 2px rgba(24, 24, 27, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --shadow-md: 0 12px 28px -18px rgba(24, 24, 27, 0.2), 0 2px 6px rgba(24, 24, 27, 0.05);
+  --shadow-lg: 0 28px 60px -22px rgba(24, 24, 27, 0.24), 0 0 0 0.5px rgba(24, 24, 27, 0.08);
+  --shadow-popover: 0 18px 44px -16px rgba(24, 24, 27, 0.2), 0 0 0 0.5px rgba(24, 24, 27, 0.08);
 
   --skeleton-bg: #ededee;
   --skeleton-shine: #f7f7f8;

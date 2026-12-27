@@ -6,7 +6,9 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(4, 5, 7, 0.66);
+  background: rgba(6, 7, 10, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   animation: backdrop-in var(--dur-2) var(--ease-out);
 }
 
@@ -24,8 +26,10 @@
   flex-direction: column;
   max-height: calc(100vh - 72px);
   border-radius: var(--radius-xl);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
+  backdrop-filter: var(--mac-blur);
+  -webkit-backdrop-filter: var(--mac-blur);
+  border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-lg);
   overflow: hidden;
   outline: none;

@@ -56,6 +56,13 @@ export function useStreamController(
     return saved || null;
   });
 
+  // 跨平台直接切换直播间时组件不会卸载，必须同步读取新平台的清晰度与线路偏好
+  useEffect(() => {
+    setQualityId(loadRaw(STORAGE_KEYS.playerQuality(platform), "source") || "source");
+    const savedLine = loadRaw(STORAGE_KEYS.playerLine(platform), "");
+    setLineId(savedLine || null);
+  }, [platform]);
+
   const offline = Boolean(info && !info.isLive);
 
   const clearReconnectTimer = useCallback(() => {
@@ -205,17 +212,22 @@ export function useStreamController(
 
   const relayTarget = useMemo(() => {
     if (!info || !info.isLive || !supportsStreamRelay(info.platform)) return null;
-    return { roomId: info.roomId, quality: variant?.id ?? "", line: activeLineId };
+    return {
+      platform: info.platform,
+      roomId: info.roomId,
+      quality: variant?.id ?? "",
+      line: activeLineId,
+    };
   }, [activeLineId, info, variant]);
   const relayKey = relayTarget
-    ? `${relayTarget.roomId}|${relayTarget.quality}|${relayTarget.line}`
+    ? `${relayTarget.platform}|${relayTarget.roomId}|${relayTarget.quality}|${relayTarget.line}`
     : "";
   const [relay, setRelay] = useState<{ key: string; url: string | null } | null>(null);
   const relayDisabledRef = useRef<string>("");
 
   useEffect(() => {
     if (!relayTarget || !relayKey) return;
-    if (relayDisabledRef.current === relayTarget.roomId) {
+    if (relayDisabledRef.current === `${relayTarget.platform}|${relayTarget.roomId}`) {
       setRelay({ key: relayKey, url: null });
       return;
     }
@@ -329,7 +341,7 @@ export function useStreamController(
     if (!player.errorNonce || roomOfflineRef.current) return;
 
     if (relayURL && info) {
-      relayDisabledRef.current = info.roomId;
+      relayDisabledRef.current = `${info.platform}|${info.roomId}`;
       setRelay({ key: relayKey, url: null });
       console.warn("[stream-relay] 中继播放失败，本房间回退直连");
       return;

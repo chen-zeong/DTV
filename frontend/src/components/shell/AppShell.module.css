@@ -1,4 +1,4 @@
-/* 应用外壳：实色地面 + 细颗粒层 (z-index 0) + 侧栏 / 顶栏 / 内容区 (z-index 1) */
+/* 应用外壳：macOS 纯净分层地面 + 轻量径向环境光 (z-index 0) + 侧栏 / 顶栏 / 内容区 (z-index 1) */
 
 .appShell {
   position: relative;
@@ -16,36 +16,24 @@
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background: var(--bg-primary);
+  background:
+    radial-gradient(ellipse 75% 45% at 15% -8%, color-mix(in srgb, var(--accent) 5.5%, transparent), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 92% 108%, color-mix(in srgb, var(--text-primary) 2.5%, transparent), transparent 60%),
+    var(--bg-primary);
   contain: strict;
 }
 
-/* 胶片颗粒：SVG feTurbulence 平铺，不是渐变。极低透明度，只负责去掉"塑料感"。 */
+/* 保留占位层，彻底移除高开销 SVG feTurbulence / mix-blend-mode / sepia 滤镜 */
 .grain {
-  position: absolute;
-  inset: -30%;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
-  opacity: 0.05;
+  display: none;
 }
 
-[data-theme="light"] .grain {
-  opacity: 0.035;
-}
-
-/* 书页·日：暖米纸底 + 轻微暖色暗角，再把颗粒调成偏纸纤维的棕色。
- * 只作用于背景层，不会盖到列表卡片和播放器上。 */
+/* 书页·日：暖米纸底 + 轻微暖色环境晕染 */
 [data-palette="parchment"] .backdrop {
   background:
-    radial-gradient(ellipse at 18% 0%, rgba(255, 255, 255, 0.5), transparent 55%),
-    radial-gradient(ellipse at 85% 100%, rgba(122, 86, 45, 0.07), transparent 60%),
+    radial-gradient(ellipse at 18% 0%, rgba(255, 255, 255, 0.55), transparent 55%),
+    radial-gradient(ellipse at 85% 100%, rgba(122, 86, 45, 0.08), transparent 60%),
     var(--bg-primary);
-}
-
-[data-palette="parchment"] .grain {
-  opacity: 0.085;
-  mix-blend-mode: multiply;
-  filter: sepia(0.45);
 }
 
 /* ---------------------------------------------------------------- 内容层 */
@@ -64,7 +52,6 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  /* 底部不留内边距：主播列表的滚动区域一直铺到窗口下沿 */
   padding: 0 14px;
   display: flex;
   flex-direction: column;

@@ -5,17 +5,18 @@
   min-height: 0;
 }
 
-/* 顶部平铺一条分区 chip，沿用主播列表页二级分类的实色面板背景 */
+/* 顶部平铺一条分区 chip，与 CategoryBar 统一的 macOS 面板语言 */
 .subscriptionBar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 8px 12px 10px;
-  border-radius: var(--radius-lg);
+  padding: 10px 12px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
   background: var(--bg-secondary);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  margin-bottom: 12px;
+  box-shadow: var(--shadow-low);
+  margin-bottom: 14px;
   flex: 0 0 auto;
 }
 

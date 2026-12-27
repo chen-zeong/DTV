@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { DanmakuMessage } from "@/api";
 import { DanmakuFeed } from "./danmakuFeed";
 import {
+  buildDanmuTextShadow,
   canFitScrollLane,
   computeEffectiveScrollDuration,
   computeLaneMetrics,
@@ -87,5 +88,14 @@ describe("danmuCanvasEngine helpers", () => {
     const fullHdDuration = computeEffectiveScrollDuration(10000, 1920);
     expect(fullHdDuration).toBeGreaterThan(12500);
     expect(fullHdDuration).toBeLessThanOrEqual(15500);
+  });
+
+  it("builds lightweight text-shadow presets for shadow, stroke, none, and lowPerformance", () => {
+    expect(buildDanmuTextShadow("#000000", "none", false)).toBe("none");
+    expect(buildDanmuTextShadow("#000000", "shadow", false)).toBe(
+      "0 1px 2px #000000, 0 0 1px #000000",
+    );
+    expect(buildDanmuTextShadow("#000000", "stroke", false).split(",").length).toBe(4);
+    expect(buildDanmuTextShadow("#000000", "shadow", true)).toBe("1px 1px 1px #000000");
   });
 });

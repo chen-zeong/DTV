@@ -1,4 +1,4 @@
-/* 平台切换：HeroUI Tabs + Signal 配色 */
+/* macOS 分段控件：凹槽轨道 + 立体高亮选中胶囊 */
 
 .tabs {
   display: inline-flex;
@@ -6,36 +6,35 @@
   flex: 0 0 auto;
 }
 
-/* 轨道：HeroUI 的 .tabs__list-container 负责布局，这里只换视觉 */
 .track {
   padding: 3px;
   border-radius: var(--radius-full);
   background: var(--fill-quaternary);
+  box-shadow: inset 0 0 0 0.5px var(--border);
 }
 
-/* 日间模式下轨道要有独立的白底，否则和页面背景几乎同色看不出来 */
 :global([data-theme="light"]) .track {
-  background: #ffffff;
-  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
 .list {
   display: inline-grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(64px, 1fr);
-  gap: 0;
+  gap: 1px;
   padding: 0;
 }
 
 .tab {
-  height: 34px;
+  height: 30px;
   padding: 0 14px;
   border-radius: var(--radius-full);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   white-space: nowrap;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.005em;
   z-index: 1;
 }
 
@@ -51,7 +50,7 @@
 .indicator {
   border-radius: var(--radius-full);
   background: var(--accent);
-  box-shadow: none;
+  box-shadow: var(--mac-segment-shadow);
 }
 
 .tabIcon {
@@ -72,7 +71,7 @@
   }
 
   .tab {
-    height: 36px;
-    padding: 0 12px;
+    height: 30px;
+    padding: 0 11px;
   }
 }

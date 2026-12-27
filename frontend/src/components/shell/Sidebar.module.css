@@ -1,4 +1,4 @@
-/* 左侧栏：与 Tauri 老版一致 —— 实色侧栏 + 右侧 1px 描边 + 轻阴影 */
+/* macOS 风格左侧栏：统一 --sidebar-bg 表面 + 右侧发丝分隔线 */
 
 .sidebar {
   position: relative;
@@ -8,16 +8,10 @@
   width: var(--sidebar-width);
   height: 100%;
   z-index: 100;
-  /* 与二级分类 chip 使用同一档表面色（日夜模式自动跟随 token） */
-  background: var(--fill-quaternary);
-  border-right: 1px solid var(--border);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.08);
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--separator);
   transition: width var(--dur-3) var(--ease-out);
   overflow: hidden;
-}
-
-:global([data-theme="light"]) .sidebar {
-  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.06);
 }
 
 .collapsed {

@@ -15,6 +15,7 @@ import {
   formatDanmuArea,
   formatDanmuDuration,
   sanitizeDanmuFontSize,
+  type DanmuTextStyle,
   type DanmuUserSettings,
 } from "./danmuSettings";
 import { cn } from "@/lib/cn";
@@ -29,8 +30,14 @@ interface DanmuSettingsControlProps {
 
 function rangeFill(value: number, min: number, max: number): string {
   const percent = Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
-  return `linear-gradient(90deg, var(--player-accent) ${percent}%, rgba(255,255,255,0.15) ${percent}%)`;
+  return `linear-gradient(90deg, var(--player-accent) ${percent}%, var(--player-range-track, rgba(255,255,255,0.16)) ${percent}%)`;
 }
+
+const TEXT_STYLE_OPTIONS: Array<{ value: DanmuTextStyle; label: string }> = [
+  { value: "shadow", label: "阴影" },
+  { value: "stroke", label: "描边" },
+  { value: "none", label: "无" },
+];
 
 /**
  * 控制栏里的弹幕设置入口（对齐 Tauri 老版）。
@@ -171,14 +178,40 @@ export function DanmuSettingsControl({
                   />
                 </div>
 
+                <div className={styles.row}>
+                  <span className={styles.label}>文字效果</span>
+                  <div className={styles.segmented} role="radiogroup" aria-label="弹幕文字效果">
+                    {TEXT_STYLE_OPTIONS.map((option) => {
+                      const active = (settings.textStyle ?? "shadow") === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          className={cn(
+                            styles.segmentedBtn,
+                            active && styles.segmentedBtnActive,
+                          )}
+                          onClick={() => onChange({ textStyle: option.value })}
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 <div className={styles.rowColor}>
-                  <span className={styles.label}>描边</span>
+                  <span className={styles.label}>
+                    {(settings.textStyle ?? "shadow") === "stroke" ? "描边色" : "阴影色"}
+                  </span>
                   <input
                     className={styles.colorInput}
                     type="color"
                     value={settings.strokeColor}
                     onChange={(e) => onChange({ strokeColor: e.target.value })}
-                    aria-label="弹幕描边颜色"
+                    aria-label="弹幕描边或阴影颜色"
                   />
                 </div>
 

@@ -221,6 +221,59 @@
   transform: scale(1.15);
 }
 
+/* 文字效果分段控件（阴影 / 描边 / 无） */
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  width: 100%;
+  padding: 2px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.segmentedBtn {
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+  background: transparent;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.segmentedBtn:hover {
+  color: #ffffff;
+}
+
+.segmentedBtnActive {
+  color: var(--accent-text);
+  background: var(--player-accent);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+}
+
+:global([data-theme="light"]) .segmented {
+  background: var(--fill-tertiary);
+}
+
+:global([data-theme="light"]) .segmentedBtn {
+  color: var(--text-secondary);
+}
+
+:global([data-theme="light"]) .segmentedBtn:hover {
+  color: var(--text-primary);
+}
+
+:global([data-theme="light"]) .segmentedBtnActive {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
 /* ---------------------------------------------------------------- 日间模式 */
 :global([data-theme="light"]) .panel {
   background: var(--bg-elevated);

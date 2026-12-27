@@ -204,19 +204,26 @@ export function useXgPlayer(
       playerRef.current = player;
 
       player.on("playing", () => {
+        if (disposed) return;
         setState("playing");
         setError(null);
       });
       player.on("canplay", () => {
+        if (disposed) return;
         setState((prev) => (prev === "loading" || prev === "buffering" ? "playing" : prev));
       });
-      player.on("pause", () => setState((prev) => (prev === "error" ? prev : "paused")));
-      player.on("waiting", () =>
-        setState((prev) => (prev === "error" ? prev : "buffering")),
-      );
-      player.on("stalled", () =>
-        setState((prev) => (prev === "error" ? prev : "buffering")),
-      );
+      player.on("pause", () => {
+        if (disposed) return;
+        setState((prev) => (prev === "error" ? prev : "paused"));
+      });
+      player.on("waiting", () => {
+        if (disposed) return;
+        setState((prev) => (prev === "error" ? prev : "buffering"));
+      });
+      player.on("stalled", () => {
+        if (disposed) return;
+        setState((prev) => (prev === "error" ? prev : "buffering"));
+      });
       player.on("error", () => {
         if (disposed) return;
         setError("直播流连接中断，正在尝试自动重连。");

@@ -1,20 +1,15 @@
-/* 顶栏：实色工具栏 + 底部发丝线；控件之间用色阶而不是阴影分�?*/
+/* 顶栏：macOS 统一工具栏 */
 
 .navbar {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   height: var(--navbar-height);
   padding: 0 14px;
   box-sizing: border-box;
   position: relative;
   z-index: 50;
   flex: 0 0 auto;
-  background: var(--bg-primary);
-}
-
-/* 书页·日：顶栏不要再单独铺一层实色，直接透出下方同一张纸张背景 */
-:global([data-palette="parchment"]) .navbar {
   background: transparent;
 }
 
@@ -41,7 +36,7 @@
   flex: 0 0 auto;
 }
 
-/* ------------------------------------------------------------- 主播�?*/
+/* ------------------------------------------------------------- 主播胶囊 */
 
 .island {
   display: flex;
@@ -146,15 +141,16 @@
   color: var(--text-primary);
 }
 
-/* --------------------------------------------------------- 工具按钮�?*/
+/* --------------------------------------------------------- 工具按钮组 */
 
 .toolGroup {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   padding: 3px;
   border-radius: var(--radius-full);
   background: var(--fill-quaternary);
+  box-shadow: inset 0 0 0 0.5px var(--border);
 }
 
 .version {
@@ -171,8 +167,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   color: var(--text-secondary);
 }
@@ -180,12 +176,11 @@
 .iconBtn:hover {
   background: var(--fill-tertiary);
   color: var(--text-primary);
-  transform: translateY(-1px);
 }
 
 .iconBtn:active {
   background: var(--fill-secondary);
-  transform: translateY(0);
+  transform: scale(0.94);
 }
 
 /* ------------------------------------------------------ 主题配色面板 */
@@ -221,13 +216,15 @@
   top: calc(100% + 10px);
   right: 0;
   z-index: 260;
-  width: 352px;
+  width: 344px;
   padding: 12px;
   border-radius: var(--radius-xl);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
+  backdrop-filter: var(--mac-blur);
+  -webkit-backdrop-filter: var(--mac-blur);
+  border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-lg);
-  animation: palette-in var(--dur-2) var(--ease-out);
+  animation: palette-in var(--dur-2) var(--ease-spring);
   transform-origin: top right;
 }
 

@@ -12,7 +12,13 @@
   right: auto;
   bottom: auto;
   z-index: 12;
-  padding: 10px 14px 12px;
+  padding: 28px 16px 12px;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.68) 0%,
+    rgba(0, 0, 0, 0.28) 56%,
+    transparent 100%
+  );
   pointer-events: none;
 }
 

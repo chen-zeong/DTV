@@ -4,6 +4,7 @@ import {
   sanitizeDanmuArea,
   sanitizeDanmuOpacity,
   type DanmuMode,
+  type DanmuTextStyle,
   type DanmuUserSettings,
 } from "./danmuSettings";
 
@@ -61,6 +62,7 @@ interface ActiveBullet {
   parts: EmoticonPart[];
   emoteOnly: boolean;
   color: string;
+  rawColor?: string;
   fontSize: number;
   visualFontSize: number;
   emoteSize: number;
@@ -167,8 +169,26 @@ export function canFitScrollLane(
   return newLeftAtExit >= gap;
 }
 
-function buildTextShadowCss(strokeColor: string, lowPerformance: boolean): string {
+/**
+ * 根据文字效果模式生成轻量级 CSS text-shadow。
+ *
+ * 性能说明：
+ *   - 之前的 8 层 text-shadow（含 4 层 1px 模糊）在每条弹幕创建时都会触发
+ *     多次 Skia 高斯模糊与偏移光栅化，弹幕密集时极易造成掉帧；
+ *   - 默认 "shadow" 改用简洁的 2 层柔和投影，视觉更通透现代，光栅化开销骤降；
+ *   - "stroke" 改用无模糊的 4 向 crisp 描边，兼顾清晰度与性能；
+ *   - "lowPerformance" 下只保留单层轻量投影。
+ */
+export function buildDanmuTextShadow(
+  strokeColor: string,
+  textStyle: DanmuTextStyle = "shadow",
+  lowPerformance = false,
+): string {
+  if (textStyle === "none") return "none";
   if (lowPerformance) {
+    return `1px 1px 1px ${strokeColor}`;
+  }
+  if (textStyle === "stroke") {
     return [
       `-1px -1px 0 ${strokeColor}`,
       `1px -1px 0 ${strokeColor}`,
@@ -176,17 +196,7 @@ function buildTextShadowCss(strokeColor: string, lowPerformance: boolean): strin
       `1px 1px 0 ${strokeColor}`,
     ].join(", ");
   }
-  // 对齐 B 站网页端 .bili-danmaku-x-dm 的四向描边阴影公式，兼顾清晰度与彩色 Emoji 兼容性
-  return [
-    `1px 0 1px ${strokeColor}`,
-    `0 1px 1px ${strokeColor}`,
-    `0 -1px 1px ${strokeColor}`,
-    `-1px 0 1px ${strokeColor}`,
-    `-1px -1px 0 ${strokeColor}`,
-    `1px -1px 0 ${strokeColor}`,
-    `-1px 1px 0 ${strokeColor}`,
-    `1px 1px 0 ${strokeColor}`,
-  ].join(", ");
+  return `0 1px 2px ${strokeColor}, 0 0 1px ${strokeColor}`;
 }
 
 /* ------------------------------------------------------------------ GPU 合成器弹幕引擎 */
@@ -240,7 +250,11 @@ export class DanmuCanvasEngine {
       : "0";
     stage.style.setProperty(
       "--danmu-text-shadow",
-      buildTextShadowCss(initial.settings.strokeColor, initial.settings.lowPerformance),
+      buildDanmuTextShadow(
+        initial.settings.strokeColor,
+        initial.settings.textStyle,
+        initial.settings.lowPerformance,
+      ),
     );
     this.stage = stage;
 
@@ -278,11 +292,16 @@ export class DanmuCanvasEngine {
 
     if (
       prev.settings.strokeColor !== next.settings.strokeColor ||
+      prev.settings.textStyle !== next.settings.textStyle ||
       prev.settings.lowPerformance !== next.settings.lowPerformance
     ) {
       this.stage.style.setProperty(
         "--danmu-text-shadow",
-        buildTextShadowCss(next.settings.strokeColor, next.settings.lowPerformance),
+        buildDanmuTextShadow(
+          next.settings.strokeColor,
+          next.settings.textStyle,
+          next.settings.lowPerformance,
+        ),
       );
     }
 
@@ -325,7 +344,11 @@ export class DanmuCanvasEngine {
           bullet.y = bullet.lane * channelHeight + Math.max(0, (channelHeight - bullet.height) / 2);
         }
         if (colorChanged && bullet.node) {
-          bullet.color = next.settings.color;
+          const nativeColor =
+            next.colorfulSupported && next.settings.colorful
+              ? validHexColor(bullet.rawColor)
+              : undefined;
+          bullet.color = nativeColor ?? next.settings.color;
           bullet.node.style.color = bullet.color;
         }
         if (durationChanged || layoutChanged) {
@@ -606,6 +629,7 @@ export class DanmuCanvasEngine {
         parts: prepared.parts,
         emoteOnly: prepared.emoteOnly,
         color,
+        rawColor: prepared.rawColor,
         fontSize: prepared.fontSize,
         visualFontSize: prepared.visualFontSize,
         emoteSize: prepared.emoteSize,
@@ -771,7 +795,6 @@ export class DanmuCanvasEngine {
     node.style.lineHeight = "1.25";
     node.style.pointerEvents = "none";
     node.style.userSelect = "none";
-    node.style.willChange = "transform";
     node.style.backfaceVisibility = "hidden";
     node.style.contain = "layout style";
     node.style.visibility = "hidden";
@@ -813,6 +836,7 @@ export class DanmuCanvasEngine {
     }
 
     node.style.visibility = "visible";
+    node.style.willChange = "transform";
     this.startBulletAnimation(bullet, bullet.segmentDuration);
   }
 
@@ -875,6 +899,8 @@ export class DanmuCanvasEngine {
     if (!node) return;
     bullet.node = null;
     node.style.visibility = "hidden";
+    node.style.willChange = "auto";
+    node.style.transform = "";
     node.textContent = "";
 
     if (!this.disposed && this.nodePool.length < MAX_NODE_POOL) {

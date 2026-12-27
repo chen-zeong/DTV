@@ -8,12 +8,15 @@ import { loadJSON, saveJSON, STORAGE_KEYS } from "@/lib/storage";
  * 这样从旧版迁移过来时，已经保存过的设置可以直接复用。
  */
 export type DanmuMode = "scroll" | "top" | "bottom";
+export type DanmuTextStyle = "shadow" | "stroke" | "none";
 
 export interface DanmuUserSettings {
   /** 弹幕文字颜色，十六进制 */
   color: string;
-  /** 描边颜色，十六进制 */
+  /** 描边/阴影颜色，十六进制 */
   strokeColor: string;
+  /** 文字边缘效果：shadow 柔和阴影（默认，性能最优）/ stroke 轻量描边 / none 无 */
+  textStyle: DanmuTextStyle;
   /** 字号，存成 "20px" 以兼容老数据 */
   fontSize: string;
   /** 滚动穿过屏幕的时长（毫秒） */
@@ -50,7 +53,8 @@ export const DANMU_OPACITY_STEP = 0.05;
 
 export const DEFAULT_DANMU_SETTINGS: DanmuUserSettings = {
   color: "#ffffff",
-  strokeColor: "#444444",
+  strokeColor: "#000000",
+  textStyle: "shadow",
   fontSize: "20px",
   duration: 10000,
   area: 0.5,
@@ -106,6 +110,12 @@ export function normalizeDanmuSettings(
     strokeColor: isHexColor(source.strokeColor)
       ? source.strokeColor
       : DEFAULT_DANMU_SETTINGS.strokeColor,
+    textStyle:
+      source.textStyle === "shadow" ||
+      source.textStyle === "stroke" ||
+      source.textStyle === "none"
+        ? source.textStyle
+        : DEFAULT_DANMU_SETTINGS.textStyle,
     fontSize: `${sanitizeDanmuFontSize(rawFont)}px`,
     duration: clamp(
       Number.isFinite(source.duration) ? Number(source.duration) : DEFAULT_DANMU_SETTINGS.duration,

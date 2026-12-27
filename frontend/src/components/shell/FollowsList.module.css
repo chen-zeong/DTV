@@ -71,19 +71,12 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 4px;
-  margin-top: 2px;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  padding: 3px;
+  margin-top: 1px;
+  border-radius: var(--radius-full);
+  background: var(--fill-quaternary);
+  box-shadow: inset 0 0 0 0.5px var(--border);
   flex: 0 0 auto;
-}
-
-:global([data-theme="light"]) .headerActions {
-  background: rgba(15, 23, 42, 0.04);
-  border-color: rgba(148, 163, 184, 0.35);
-  box-shadow: none;
 }
 
 .dragHint {
@@ -94,18 +87,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 12px;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
   color: var(--text-secondary);
   background: transparent;
   border: 1px solid transparent;
   flex: 0 0 auto;
   transition:
-    transform 0.18s ease,
-    background 0.18s ease,
-    color 0.18s ease,
-    border-color 0.18s ease;
+    transform var(--dur-1) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out),
+    color var(--dur-2) var(--ease-out);
 }
 
 .actionBtn svg {
@@ -142,16 +134,13 @@
 }
 
 .actionBtn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.12);
+  background: var(--fill-tertiary);
   color: var(--text-primary);
-  transform: translateY(-1px);
 }
 
-:global([data-theme="light"]) .actionBtn:hover {
-  background: rgba(255, 255, 255, 0.85);
-  border-color: rgba(148, 163, 184, 0.35);
-  color: rgba(15, 23, 42, 1);
+.actionBtn:active {
+  background: var(--fill-secondary);
+  transform: scale(0.94);
 }
 
 /* ------------------------------------------------------------------ 列表 */
@@ -204,14 +193,14 @@
   right: 6px;
   z-index: 0;
   height: 38px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.045));
+  border-radius: var(--radius-md);
+  background: var(--fill-tertiary);
   pointer-events: none;
   will-change: transform, height;
-  animation: list-hover-in 140ms var(--ease-out);
+  animation: list-hover-in 120ms var(--ease-out);
   transition:
-    transform 240ms cubic-bezier(0.34, 1.12, 0.64, 1),
-    height 240ms cubic-bezier(0.34, 1.12, 0.64, 1);
+    transform 220ms var(--ease-out),
+    height 220ms var(--ease-out);
 }
 
 @keyframes list-hover-in {
@@ -221,10 +210,6 @@
   to {
     opacity: 1;
   }
-}
-
-:global([data-theme="light"]) .listHover {
-  background: rgba(15, 23, 42, 0.06);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -323,23 +308,18 @@
   height: 100%;
   border-radius: 50%;
   overflow: hidden;
-  background: rgba(0, 0, 0, 0.12);
-  border: 2px solid rgba(255, 255, 255, 0.06);
+  background: var(--fill-tertiary);
+  border: 1px solid var(--border);
   box-sizing: border-box;
   line-height: 0;
-}
-
-:global([data-theme="light"]) .avatar {
-  background: rgba(15, 23, 42, 0.04);
-  border-color: rgba(16, 185, 129, 0.3);
 }
 
 .liveDot {
   position: absolute;
   right: -1px;
   bottom: -1px;
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
   box-sizing: border-box;
   border: 2px solid var(--sidebar-bg);
@@ -347,15 +327,11 @@
 }
 
 .liveDotOn {
-  background: #10b981;
+  background: var(--status-online);
 }
 
 .liveDotOff {
-  background: rgba(71, 85, 105, 1);
-}
-
-:global([data-theme="light"]) .liveDotOff {
-  background: rgba(148, 163, 184, 1);
+  background: var(--status-offline);
 }
 
 .rowMain {
@@ -369,39 +345,26 @@
 
 .rowName {
   font-size: 13px;
-  font-weight: 700;
-  color: rgba(241, 245, 249, 0.96);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: color 0.18s ease;
-}
-
-:global([data-theme="light"]) .rowName {
-  color: rgba(15, 23, 42, 1);
+  transition: color var(--dur-2) var(--ease-out);
 }
 
 .row:hover .rowName {
-  color: rgba(52, 211, 153, 1);
-}
-
-:global([data-theme="light"]) .row:hover .rowName {
-  color: rgba(16, 185, 129, 1);
+  color: var(--accent-ink);
 }
 
 .rowTitle {
-  font-size: 10px;
-  font-weight: 400;
-  color: rgba(148, 163, 184, 0.9);
+  font-size: 11px;
+  font-weight: var(--weight-regular);
+  color: var(--text-tertiary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-:global([data-theme="light"]) .rowTitle {
-  color: rgba(100, 116, 139, 1);
+  letter-spacing: 0.01em;
 }
 
 .rowAction {
@@ -461,23 +424,16 @@
 
 .folder {
   position: relative;
-  /* 文件夹之间只保留 .content 的 gap（8px）；这里再叠 margin 会变成 16px，太散 */
   margin-bottom: 0;
-  border-radius: 24px;
-  background: var(--color-card);
-  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--fill-quaternary);
+  border: 1px solid var(--border);
   overflow: hidden;
-  /* 侧栏本身是实色表面，去掉逐帧重采样的 backdrop-filter 并限制布局影响，避免展开首帧掉帧 */
   contain: layout style;
   transition:
-    background-color 0.25s ease,
-    border-color 0.25s ease,
-    box-shadow 0.25s ease;
-}
-
-:global([data-theme="light"]) .folder {
-  background: rgba(255, 255, 255, 0.92);
-  border-color: rgba(15, 23, 42, 0.12);
+    background-color var(--dur-2) var(--ease-out),
+    border-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out);
 }
 
 .folderDragOver {
@@ -495,13 +451,13 @@
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 4px 6px;
-  min-height: 44px;
-  border-radius: 14px;
+  gap: 8px;
+  padding: 2px 4px;
+  min-height: 38px;
+  border-radius: var(--radius-md);
   cursor: grab;
   user-select: none;
-  transition: background 0.25s ease;
+  transition: background-color var(--dur-2) var(--ease-out);
 }
 
 .folderHeader:active {
@@ -509,11 +465,7 @@
 }
 
 .folderHeader:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-:global([data-theme="light"]) .folderHeader:hover {
-  background: rgba(15, 23, 42, 0.06);
+  background: var(--fill-tertiary);
 }
 
 .folderToggle {
@@ -544,87 +496,60 @@
 
 .folderIcon {
   flex: 0 0 auto;
-  color: #9ca3af;
+  color: var(--text-tertiary);
   transition:
     color var(--dur-2) var(--ease-out),
     transform var(--dur-2) var(--ease-spring);
 }
 
 .folderIconOpen {
-  color: #e5e7eb;
-  transform: scale(1.2);
-}
-
-/* 日间模式：文件夹图标加深，保证在白色侧栏上有足够对比度 */
-:global([data-theme="light"]) .folderIcon {
-  color: #475569;
-}
-
-:global([data-theme="light"]) .folderIconOpen {
-  color: #0f172a;
+  color: var(--accent-ink);
+  transform: scale(1.08);
 }
 
 .folderHeader:hover .folderName {
-  color: rgba(241, 245, 249, 0.94);
+  color: var(--text-primary);
 }
 
 .folderHeader:hover .folderCount {
-  color: #f8fafc;
-  border-color: rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.06);
-}
-
-:global([data-theme="light"]) .folderHeader:hover .folderName {
-  color: rgba(15, 23, 42, 0.92);
-}
-
-:global([data-theme="light"]) .folderHeader:hover .folderCount {
-  color: #0f172a;
-  background: rgba(15, 23, 42, 0.04);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background: var(--fill-secondary);
 }
 
 .folderName {
   flex: 1;
   min-width: 0;
-  /* 比主播名再小一档、更淡一点：文件夹只是分组标题，不该抢过主播本身 */
   font-size: 12px;
-  font-weight: 600;
-  color: rgba(203, 213, 225, 0.68);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   letter-spacing: 0.01em;
-  transition: color 0.18s ease;
-}
-
-/* 日间模式同步压暗：从 #0f172a 降到中性灰蓝，仍然可读 */
-:global([data-theme="light"]) .folderName {
-  color: rgba(71, 85, 105, 0.82);
+  transition: color var(--dur-2) var(--ease-out);
 }
 
 .folderCount {
   flex: 0 0 auto;
-  padding: 2px 8px;
-  border-radius: 20px;
-  background: rgba(0, 0, 0, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #9ca3af;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--fill-tertiary);
+  border: 1px solid transparent;
+  color: var(--text-tertiary);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   line-height: 1.5;
-}
-
-/* 日间模式：在线/总数默认就使用 hover 态的高对比样式 */
-:global([data-theme="light"]) .folderCount {
-  color: #0f172a;
-  background: rgba(15, 23, 42, 0.04);
-  border-color: rgba(15, 23, 42, 0.12);
+  transition:
+    background-color var(--dur-2) var(--ease-out),
+    color var(--dur-2) var(--ease-out),
+    border-color var(--dur-2) var(--ease-out);
 }
 
 .folderCollapsed {
-  background: var(--bg-secondary);
+  background: transparent;
 }
 
 .folderContent {

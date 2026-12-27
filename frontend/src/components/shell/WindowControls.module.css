@@ -1,4 +1,4 @@
-/* 窗口按钮：实色胶囊组内的大号图标按钮，关闭键 hover 变红 */
+/* 窗口按钮：macOS 精简胶囊组，关闭键 hover 变红 */
 
 .controls {
   display: flex;
@@ -7,7 +7,7 @@
   padding: 3px;
   border-radius: var(--radius-full);
   background: var(--fill-quaternary);
-  border: 1px solid var(--border);
+  box-shadow: inset 0 0 0 0.5px var(--border);
   flex: 0 0 auto;
   --wails-draggable: no-drag;
 }
@@ -16,21 +16,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 34px;
+  width: 34px;
+  height: 30px;
   border-radius: var(--radius-full);
   color: var(--text-secondary);
   background: transparent;
 }
 
-/* ---------------------------------------------------------------------------
- * Windows 原生窗口按钮行为
- *
- * Wails v3 官方提供的是“WebView2 合成器托管 + 非客户区命中测试”，
- * 即 `WebView2CompositionHosting: true` 配合下面的 `--wails-non-client-region`。
- * 该组合在本机曾因 WebView2 800700aa 崩溃，因此 main.go 里保持关闭；
- * 当前仍由 JS 处理点击，视觉使用项目自己的胶囊按钮。
- * ------------------------------------------------------------------------ */
 .minimize {
   --wails-non-client-region: minimize;
 }
@@ -50,21 +42,22 @@
 
 .btn:active {
   background: var(--fill-secondary);
+  transform: scale(0.94);
 }
 
 .close:hover {
-  background: #e5344a;
+  background: #ff453a;
   color: #fff;
 }
 
 .close:active {
-  background: #c92439;
+  background: #d7362c;
   color: #fff;
 }
 
 @media (max-width: 1240px) {
   .btn {
-    width: 34px;
-    height: 32px;
+    width: 30px;
+    height: 28px;
   }
 }
