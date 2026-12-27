@@ -4,7 +4,7 @@ name: Windows MSI
 #
 # 触发方式：
 #   - Actions 页面手动 Run workflow
-#   - push 形如 v4.2.0 / 4.2.0 的 tag（自动上传到对应 GitHub Release）
+#   - push 形如 v4.3.0 / 4.3.0 的 tag（自动上传到对应 GitHub Release）
 #
 # 产物：
 #   - DTV-<version>-amd64.msi
@@ -84,7 +84,7 @@ jobs:
             $WixBin = $wixDir
           }
 
-          $Version = "4.2.0"
+          $Version = "4.3.0"
           if (Test-Path -LiteralPath "build/windows/info.json") {
             $info = Get-Content -LiteralPath "build/windows/info.json" -Raw -Encoding UTF8 | ConvertFrom-Json
             if ($info.fixed.file_version) {
