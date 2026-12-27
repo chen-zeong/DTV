@@ -32,6 +32,9 @@ const maxImageBytes = 16 << 20
 const (
 	imageCacheMaxBytes = 300 << 20
 	imageCacheMaxAge   = 7 * 24 * time.Hour
+	// 图片落盘后触发预算检查的间隔。图片只由 Go 侧磁盘缓存负责，
+	// 响应头是 no-store，避免 WebView2 再缓存一份导致双倍占用。
+	pruneCheckInterval = 5 * time.Minute
 )
 
 // ImageProxyInfo 是图片代理服务的启动信息。
@@ -64,6 +67,11 @@ type ImageProxyService struct {
 	fetchLocks sync.Map // key -> *sync.Mutex
 	// 限制同时回源的图片数量，避免一次切换平台把上游 CDN 打满。
 	fetchSem chan struct{}
+
+	// 预算清理节流：图片落盘后异步触发，避免每张图都扫目录。
+	pruneMu      sync.Mutex
+	lastPruneAt  time.Time
+	pruneRunning bool
 }
 
 // NewImageProxyService 创建图片代理服务。
@@ -137,7 +145,7 @@ func (s *ImageProxyService) EnsureStarted() (*ImageProxyInfo, error) {
 			slog.Error("图片代理退出", "error", serveErr)
 		}
 	}()
-	go s.pruneCache()
+	s.schedulePrune(true) // 启动时立即执行一次预算清理
 
 	return &ImageProxyInfo{BaseURL: s.baseURL, Token: s.token}, nil
 }
@@ -188,7 +196,7 @@ func (s *ImageProxyService) handleImage(w http.ResponseWriter, r *http.Request) 
 
 	// HEAD：只回元信息，不拉整张图（P-06）。
 	if r.Method == http.MethodHead {
-		w.Header().Set("Cache-Control", "public, max-age=86400, immutable")
+		w.Header().Set("Cache-Control", "no-store")
 		if ct := mime.TypeByExtension(filepath.Ext(target.Path)); ct != "" {
 			w.Header().Set("Content-Type", ct)
 		}
@@ -266,7 +274,7 @@ func (s *ImageProxyService) fetchAndStream(
 		w.Header().Set("Content-Length", strconv.FormatInt(resp.ContentLength, 10))
 	}
 	w.Header().Set("Content-Type", contentType)
-	w.Header().Set("Cache-Control", "public, max-age=86400, immutable")
+	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusOK)
 
 	// 流式转发：一边写响应一边落盘缓存，不再把整张图读进内存（P-06）。
@@ -305,7 +313,7 @@ func (s *ImageProxyService) serveFromCache(w http.ResponseWriter, target *url.UR
 	}
 	w.Header().Set("Content-Type", contentType)
 	w.Header().Set("Content-Length", strconv.FormatInt(info.Size(), 10))
-	w.Header().Set("Cache-Control", "public, max-age=86400, immutable")
+	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusOK)
 	_, _ = io.Copy(w, file)
 	_ = file.Close()
@@ -460,6 +468,34 @@ func (s *ImageProxyService) commitCacheFile(tmpPath string, target *url.URL, wid
 		return
 	}
 	_ = os.WriteFile(typePath, []byte(contentType), 0o644)
+	s.schedulePrune(false)
+}
+
+// schedulePrune 异步触发一次轻量 LRU 清理。
+// 启动时 force=true 立即清理；运行期由图片落盘触发并做 5 分钟节流，
+// 这样长会话中缓存也不会无限涨过 300MB，同时不会为每张图扫目录。
+func (s *ImageProxyService) schedulePrune(force bool) {
+	s.pruneMu.Lock()
+	if s.pruneRunning {
+		s.pruneMu.Unlock()
+		return
+	}
+	if !force && time.Since(s.lastPruneAt) < pruneCheckInterval {
+		s.pruneMu.Unlock()
+		return
+	}
+	s.lastPruneAt = time.Now()
+	s.pruneRunning = true
+	s.pruneMu.Unlock()
+
+	go func() {
+		defer func() {
+			s.pruneMu.Lock()
+			s.pruneRunning = false
+			s.pruneMu.Unlock()
+		}()
+		s.pruneCache()
+	}()
 }
 
 func (s *ImageProxyService) cachePaths(target *url.URL, width int) (string, string) {
@@ -475,6 +511,11 @@ func (s *ImageProxyService) cachePaths(target *url.URL, width int) (string, stri
 
 // pruneCache 做一次轻量 LRU 清理：先删过期文件，再按访问时间删除到预算以内。
 func (s *ImageProxyService) pruneCache() {
+	s.pruneCacheWithBudget(imageCacheMaxBytes)
+}
+
+// pruneCacheWithBudget 是带预算参数的清理实现，测试用小预算覆盖。
+func (s *ImageProxyService) pruneCacheWithBudget(maxBytes int64) {
 	if s.cacheDir == "" {
 		return
 	}
@@ -507,12 +548,12 @@ func (s *ImageProxyService) pruneCache() {
 		items = append(items, item{path: path, size: info.Size(), mod: info.ModTime()})
 		total += info.Size()
 	}
-	if total <= imageCacheMaxBytes {
+	if total <= maxBytes {
 		return
 	}
 	sort.Slice(items, func(i, j int) bool { return items[i].mod.Before(items[j].mod) })
 	for _, entry := range items {
-		if total <= imageCacheMaxBytes {
+		if total <= maxBytes {
 			break
 		}
 		if err := os.Remove(entry.path); err == nil {
