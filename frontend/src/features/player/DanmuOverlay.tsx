@@ -18,12 +18,15 @@ export function DanmuOverlay({
   feed,
   enabled,
   settings,
+  fontFamily,
   colorfulSupported = false,
   platform,
 }: {
   feed: DanmakuFeed;
   enabled: boolean;
   settings: DanmuUserSettings;
+  /** 解析后的 CSS font-family 栈（默认字体 / 内置字体 / 用户导入字体） */
+  fontFamily: string;
   colorfulSupported?: boolean;
   platform?: LivePlatform;
 }) {
@@ -35,12 +38,14 @@ export function DanmuOverlay({
     platform,
     colorfulSupported,
     settings,
+    fontFamily,
   });
   initialConfigRef.current = {
     enabled,
     platform,
     colorfulSupported,
     settings,
+    fontFamily,
   };
 
   useEffect(() => {
@@ -75,8 +80,16 @@ export function DanmuOverlay({
       platform,
       colorfulSupported,
       settings,
+      fontFamily,
     });
-  }, [colorfulSupported, enabled, platform, settings]);
+  }, [colorfulSupported, enabled, fontFamily, platform, settings]);
 
-  return <div ref={overlayRef} className={styles.overlay} aria-hidden="true" />;
+  return (
+    <div
+      ref={overlayRef}
+      className={styles.overlay}
+      style={{ fontFamily }}
+      aria-hidden="true"
+    />
+  );
 }

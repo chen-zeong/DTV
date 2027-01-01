@@ -52,7 +52,9 @@ export function usePlayerFullscreen(
   const chromeIdleTimer = useRef<number | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
-  /* 全屏下鼠标静止自动隐藏悬浮 chrome */
+  /* 播放页的悬浮 chrome（顶栏 + 控制条）：鼠标静止后自动隐藏。
+   * 以前只在全屏里启用，窗口模式下控制条会一直盖在画面上（issue #164）。
+   * 现在窗口模式与全屏一视同仁，只在指针悬停 chrome / 打开菜单时保持显示。 */
   useEffect(() => {
     const clearTimer = () => {
       if (chromeIdleTimer.current != null) {
@@ -60,39 +62,57 @@ export function usePlayerFullscreen(
         chromeIdleTimer.current = null;
       }
     };
-    if (!isFullscreen) {
-      clearTimer();
-      setChromeHidden(false);
-      return clearTimer;
-    }
     if (chromeHover) {
       clearTimer();
       setChromeHidden(false);
       return clearTimer;
     }
+
     let lastArmAt = 0;
     const arm = () => {
       clearTimer();
       lastArmAt = performance.now();
       chromeIdleTimer.current = window.setTimeout(() => {
         chromeIdleTimer.current = null;
+        // 设置面板 / 快捷键弹窗打开时不要抢着隐藏
+        if (hasOpenOverlay()) {
+          arm();
+          return;
+        }
         setChromeHidden(true);
       }, CHROME_IDLE_MS);
     };
     const onMove = () => {
       setChromeHidden(false);
-      // 高回报率鼠标全屏移动时节流重置定时器，避免每秒几百次 clearTimeout/setTimeout
+      // 高回报率鼠标下节流重置定时器，避免每秒几百次 clearTimeout/setTimeout
       if (performance.now() - lastArmAt >= 200 || chromeIdleTimer.current == null) {
         arm();
       }
     };
-    window.addEventListener("mousemove", onMove, { passive: true });
+    const onLeave = () => {
+      // 指针离开舞台后重新开始倒计时；菜单打开时由 hasOpenOverlay 兜底
+      arm();
+    };
+
+    const stage = stageRef.current;
+    if (stage) {
+      stage.addEventListener("pointermove", onMove, { passive: true });
+      stage.addEventListener("pointerleave", onLeave, { passive: true });
+    } else {
+      // 极端情况下 ref 还没就绪：退回到窗口级监听
+      window.addEventListener("pointermove", onMove, { passive: true });
+    }
     arm();
     return () => {
-      window.removeEventListener("mousemove", onMove);
+      if (stage) {
+        stage.removeEventListener("pointermove", onMove);
+        stage.removeEventListener("pointerleave", onLeave);
+      } else {
+        window.removeEventListener("pointermove", onMove);
+      }
       clearTimer();
     };
-  }, [chromeHover, isFullscreen]);
+  }, [chromeHover, stageRef]);
 
   const syncFullscreenState = useCallback(async () => {
     const windowFull = await isWindowFullscreen();

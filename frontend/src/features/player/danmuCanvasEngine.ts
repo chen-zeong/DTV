@@ -41,6 +41,8 @@ export interface DanmuEngineConfig {
   platform?: LivePlatform;
   colorfulSupported: boolean;
   settings: DanmuUserSettings;
+  /** 解析后的 CSS font-family 栈；缺省时沿用容器计算样式 */
+  fontFamily?: string;
 }
 
 interface PreparedBullet {
@@ -270,7 +272,8 @@ export class DanmuCanvasEngine {
     this.measureCtx = measureCtx;
 
     this.container.appendChild(stage);
-    this.readFontFamily();
+    this.fontFamily = initial.fontFamily?.trim() || this.readFontFamily();
+    this.stage.style.fontFamily = this.fontFamily;
     this.syncSize();
 
     if (typeof ResizeObserver !== "undefined") {
@@ -308,6 +311,20 @@ export class DanmuCanvasEngine {
     if (!next.enabled) {
       this.clear();
       return;
+    }
+
+    const nextFontFamily = next.fontFamily?.trim() || this.fontFamily;
+    const fontChanged = nextFontFamily !== this.fontFamily;
+    if (fontChanged) {
+      // 字体变了：旧弹幕的宽度是按旧字体量的，继续用会重叠；清掉正在飞行的，
+      // 队列里的重新 measure 一次（保留 seenIds，避免重复上屏）。
+      this.fontFamily = nextFontFamily;
+      this.stage.style.fontFamily = nextFontFamily;
+      for (let i = this.active.length - 1; i >= 0; i -= 1) {
+        this.releaseBulletNode(this.active[i]);
+      }
+      this.active = [];
+      for (const item of this.waiting) item.prepared = null;
     }
 
     const prevBaseDuration = Math.max(MIN_DURATION, prev.settings.duration);
@@ -446,13 +463,14 @@ export class DanmuCanvasEngine {
     this.stage.remove();
   }
 
-  private readFontFamily(): void {
+  private readFontFamily(): string {
     try {
       const computed = window.getComputedStyle(this.container).fontFamily;
-      if (computed) this.fontFamily = computed;
+      if (computed) return computed;
     } catch {
-      this.fontFamily = "sans-serif";
+      /* 容器尚未挂载/无样式时退回默认值 */
     }
+    return "sans-serif";
   }
 
   private syncSize(): void {

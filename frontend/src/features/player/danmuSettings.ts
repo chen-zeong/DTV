@@ -1,4 +1,5 @@
 import { loadJSON, saveJSON, STORAGE_KEYS } from "@/lib/storage";
+import { DEFAULT_DANMU_FONT_ID } from "./danmuFonts";
 
 /**
  * 弹幕偏好设置。
@@ -19,6 +20,8 @@ export interface DanmuUserSettings {
   textStyle: DanmuTextStyle;
   /** 字号，存成 "20px" 以兼容老数据 */
   fontSize: string;
+  /** 弹幕字体 id：内置字体（default / kaiti / ...）或 custom:<uuid> */
+  fontId: string;
   /** 滚动穿过屏幕的时长（毫秒） */
   duration: number;
   /** 显示区域：0.25 / 0.5 / 0.75（屏幕上方比例） */
@@ -56,6 +59,7 @@ export const DEFAULT_DANMU_SETTINGS: DanmuUserSettings = {
   strokeColor: "#000000",
   textStyle: "shadow",
   fontSize: "20px",
+  fontId: DEFAULT_DANMU_FONT_ID,
   duration: 10000,
   area: 0.5,
   mode: "scroll",
@@ -117,6 +121,10 @@ export function normalizeDanmuSettings(
         ? source.textStyle
         : DEFAULT_DANMU_SETTINGS.textStyle,
     fontSize: `${sanitizeDanmuFontSize(rawFont)}px`,
+    fontId:
+      typeof source.fontId === "string" && source.fontId.trim()
+        ? source.fontId.trim().slice(0, 80)
+        : DEFAULT_DANMU_FONT_ID,
     duration: clamp(
       Number.isFinite(source.duration) ? Number(source.duration) : DEFAULT_DANMU_SETTINGS.duration,
       DANMU_DURATION_MIN,

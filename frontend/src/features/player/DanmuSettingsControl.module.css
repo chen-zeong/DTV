@@ -221,6 +221,119 @@
   transform: scale(1.15);
 }
 
+/* ---------------------------------------------------------------- 弹幕字体 */
+
+.fontRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.fontSelect {
+  flex: 1 1 110px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 12px;
+  outline: none;
+}
+
+.fontSelect:focus-visible {
+  border-color: var(--player-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--player-accent) 25%, transparent);
+}
+
+.fontSelect option {
+  background: #1b1e26;
+  color: #ffffff;
+}
+
+.fontAddBtn,
+.fontRemoveBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.fontAddBtn {
+  color: var(--player-accent);
+  background: color-mix(in srgb, var(--player-accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--player-accent) 32%, transparent);
+}
+
+.fontAddBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--player-accent) 24%, transparent);
+}
+
+.fontRemoveBtn {
+  width: 28px;
+  padding: 0;
+  color: #ff9b9b;
+  background: rgba(255, 92, 108, 0.12);
+  border-color: rgba(255, 92, 108, 0.28);
+}
+
+.fontRemoveBtn:hover:not(:disabled) {
+  background: rgba(255, 92, 108, 0.22);
+  color: #ffffff;
+}
+
+.fontAddBtn:disabled,
+.fontRemoveBtn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.fontPreview {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  color: #ffffff;
+  font-size: 15px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fontHint {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.46);
+}
+
+.fontError {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #ff9b9b;
+}
+
+.fileInput {
+  display: none;
+}
+
 /* 文字效果分段控件（阴影 / 描边 / 无） */
 .segmented {
   display: grid;
@@ -313,6 +426,42 @@
 
 :global([data-theme="light"]) .colorInput {
   box-shadow: 0 0 0 2px var(--border);
+}
+
+:global([data-theme="light"]) .fontSelect {
+  background: var(--fill-quaternary);
+  border-color: var(--border);
+  color: var(--text-primary);
+}
+
+:global([data-theme="light"]) .fontSelect option {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+:global([data-theme="light"]) .fontAddBtn {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+:global([data-theme="light"]) .fontRemoveBtn {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 28%, transparent);
+}
+
+:global([data-theme="light"]) .fontPreview {
+  background: var(--fill-quaternary);
+  color: var(--text-primary);
+}
+
+:global([data-theme="light"]) .fontHint {
+  color: var(--text-tertiary);
+}
+
+:global([data-theme="light"]) .fontError {
+  color: var(--danger);
 }
 
 :global([data-theme="light"]) .switch {
