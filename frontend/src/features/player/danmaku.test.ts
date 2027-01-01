@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DanmakuMessage } from "@/api";
 import { DanmakuFeed } from "./danmakuFeed";
+import { DEFAULT_DANMU_FONT_ID, resolveDanmuFontFamily } from "./danmuFonts";
+import { DEFAULT_DANMU_SETTINGS, normalizeDanmuSettings } from "./danmuSettings";
 import {
   buildDanmuTextShadow,
   canFitScrollLane,
@@ -97,5 +99,28 @@ describe("danmuCanvasEngine helpers", () => {
     );
     expect(buildDanmuTextShadow("#000000", "stroke", false).split(",").length).toBe(4);
     expect(buildDanmuTextShadow("#000000", "shadow", true)).toBe("1px 1px 1px #000000");
+  });
+});
+
+describe("danmaku custom font settings", () => {
+  it("defaults to builtin font id and preserves imported font ids", () => {
+    expect(DEFAULT_DANMU_SETTINGS.fontId).toBe(DEFAULT_DANMU_FONT_ID);
+    expect(normalizeDanmuSettings({ fontId: "custom:abc" }).fontId).toBe("custom:abc");
+    expect(normalizeDanmuSettings({}).fontId).toBe(DEFAULT_DANMU_FONT_ID);
+  });
+
+  it("resolves custom font families and falls back cleanly", () => {
+    const custom = {
+      id: "custom:abc",
+      name: "MyFont",
+      family: "dtv-danmu-abc",
+      data: new ArrayBuffer(0),
+      createdAt: 1,
+    };
+    expect(resolveDanmuFontFamily("custom:abc", [custom])).toContain('"dtv-danmu-abc"');
+    expect(resolveDanmuFontFamily("kaiti", [])).toContain("KaiTi");
+    expect(resolveDanmuFontFamily("custom:missing", [custom])).toBe(
+      resolveDanmuFontFamily(DEFAULT_DANMU_FONT_ID, []),
+    );
   });
 });

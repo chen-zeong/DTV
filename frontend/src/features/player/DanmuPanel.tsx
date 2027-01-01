@@ -70,12 +70,15 @@ export function DanmuPanel({
   width = DEFAULT_PANEL_WIDTH,
   onWidthChange,
   platform,
+  fontFamily,
 }: {
   messages: DanmakuMessage[];
   onClose?: () => void;
   width?: number;
   onWidthChange?: (width: number) => void;
   platform?: LivePlatform;
+  /** 弹幕设置里选择的字体（只作用于消息列表，不改变面板标题栏） */
+  fontFamily?: string;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true);
@@ -97,7 +100,7 @@ export function DanmuPanel({
       const el = listRef.current;
       if (el) el.scrollTop = el.scrollHeight;
     });
-  }, [messages]);
+  }, [messages, fontFamily]);
 
   useEffect(() => {
     return () => {
@@ -189,7 +192,12 @@ export function DanmuPanel({
         </div>
       </div>
       <div className={styles.listWrap}>
-        <div className={styles.list} ref={listRef} onScroll={onScroll}>
+        <div
+          className={styles.list}
+          ref={listRef}
+          onScroll={onScroll}
+          style={fontFamily ? { fontFamily } : undefined}
+        >
           {visible.length === 0 ? (
             <p className={styles.empty}>暂无弹幕，正在连接…</p>
           ) : (
@@ -218,12 +226,14 @@ export function BoundDanmuPanel({
   width = DEFAULT_PANEL_WIDTH,
   onWidthChange,
   platform,
+  fontFamily,
 }: {
   feed: DanmakuFeed;
   onClose?: () => void;
   width?: number;
   onWidthChange?: (width: number) => void;
   platform?: LivePlatform;
+  fontFamily?: string;
 }) {
   const messages = useSyncExternalStore(feed.subscribeList, feed.getMessages);
   return (
@@ -233,6 +243,7 @@ export function BoundDanmuPanel({
       width={width}
       onWidthChange={onWidthChange}
       platform={platform}
+      fontFamily={fontFamily}
     />
   );
 }

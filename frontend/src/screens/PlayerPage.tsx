@@ -17,7 +17,9 @@ import {
 import { PlayerCaptionButtons } from "@/features/player/PlayerCaptionButtons";
 import { PlayerControls } from "@/features/player/PlayerControls";
 import { useDanmakuFeed } from "@/features/player/danmakuFeed";
+import { DEFAULT_DANMU_FONT_ID, resolveDanmuFontFamily } from "@/features/player/danmuFonts";
 import { useDanmuBlock } from "@/features/player/useDanmuBlock";
+import { useDanmuFonts } from "@/features/player/useDanmuFonts";
 import { useDanmuPreferences } from "@/features/player/useDanmuPreferences";
 import { usePlayerFullscreen } from "@/features/player/usePlayerFullscreen";
 import { useStreamController } from "@/features/player/useStreamController";
@@ -97,6 +99,38 @@ export function PlayerPage() {
     setEnabled: setDanmuEnabled,
     updateSettings: updateDanmuSettings,
   } = useDanmuPreferences();
+
+  const {
+    customFonts: customDanmuFonts,
+    fontOptions: danmuFontOptions,
+    loaded: danmuFontsLoaded,
+    addFont: addDanmuFont,
+    removeFont: removeDanmuFont,
+  } = useDanmuFonts();
+
+  /* 自定义字体保存在 IndexedDB；从同步/旧数据恢复出已经不存在的字体 id 时回退默认字体 */
+  useEffect(() => {
+    if (!danmuFontsLoaded) return;
+    if (!danmuFontOptions.some((option) => option.id === danmuSettings.fontId)) {
+      updateDanmuSettings({ fontId: DEFAULT_DANMU_FONT_ID });
+    }
+  }, [danmuFontOptions, danmuFontsLoaded, danmuSettings.fontId, updateDanmuSettings]);
+
+  const danmuFontFamily = resolveDanmuFontFamily(danmuSettings.fontId, customDanmuFonts);
+  const handleAddDanmuFont = useCallback(
+    async (file: File) => {
+      const record = await addDanmuFont(file);
+      updateDanmuSettings({ fontId: record.id });
+    },
+    [addDanmuFont, updateDanmuSettings],
+  );
+  const handleRemoveDanmuFont = useCallback(
+    async (id: string) => {
+      await removeDanmuFont(id);
+      if (danmuSettings.fontId === id) updateDanmuSettings({ fontId: DEFAULT_DANMU_FONT_ID });
+    },
+    [danmuSettings.fontId, removeDanmuFont, updateDanmuSettings],
+  );
 
   const {
     keywords: blockKeywords,
@@ -196,6 +230,7 @@ export function PlayerPage() {
                 feed={danmuFeed}
                 enabled={danmuEnabled && !offline}
                 settings={danmuSettings}
+                fontFamily={danmuFontFamily}
                 colorfulSupported={colorfulSupported}
                 platform={info?.platform ?? platform}
               />
@@ -299,6 +334,9 @@ export function PlayerPage() {
                       onToggleDanmu={handleToggleDanmu}
                       danmuSettings={danmuSettings}
                       onDanmuSettingsChange={updateDanmuSettings}
+                      danmuFontOptions={danmuFontOptions}
+                      onAddDanmuFont={handleAddDanmuFont}
+                      onRemoveDanmuFont={handleRemoveDanmuFont}
                       colorfulSupported={colorfulSupported}
                       blockKeywords={blockKeywords}
                       onAddBlockKeyword={addBlockKeyword}
@@ -394,6 +432,7 @@ export function PlayerPage() {
                 width={panelWidth}
                 onWidthChange={setPanelWidth}
                 platform={info?.platform ?? platform}
+                fontFamily={danmuFontFamily}
               />
             </div>
           )}

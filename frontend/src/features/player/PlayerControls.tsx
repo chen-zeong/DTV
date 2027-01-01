@@ -22,6 +22,7 @@ import { cn } from "@/lib/cn";
 import { DanmuBlockControl } from "./DanmuBlockControl";
 import { DanmuSettingsControl } from "./DanmuSettingsControl";
 import { VolumeSlider } from "./VolumeSlider";
+import type { DanmuFontOption } from "./danmuFonts";
 import type { DanmuUserSettings } from "./danmuSettings";
 import type { PlayState } from "./useXgPlayer";
 import styles from "./PlayerControls.module.css";
@@ -58,6 +59,9 @@ interface PlayerControlsProps {
   onToggleDanmu: () => void;
   danmuSettings: DanmuUserSettings;
   onDanmuSettingsChange: (patch: Partial<DanmuUserSettings>) => void;
+  danmuFontOptions: DanmuFontOption[];
+  onAddDanmuFont: (file: File) => Promise<void>;
+  onRemoveDanmuFont: (id: string) => Promise<void>;
   colorfulSupported: boolean;
   /** 弹幕屏蔽词 */
   blockKeywords: string[];
@@ -319,6 +323,9 @@ export function PlayerControls(props: PlayerControlsProps) {
             <DanmuSettingsControl
               settings={props.danmuSettings}
               onChange={props.onDanmuSettingsChange}
+              danmuFontOptions={props.danmuFontOptions}
+              onAddFont={props.onAddDanmuFont}
+              onRemoveFont={props.onRemoveDanmuFont}
               supportsColor={props.colorfulSupported}
               onOpenChange={handleMenuOpenChange}
             />
